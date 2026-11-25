@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';   // starts the session, so we know who is logged in
+requireRole('customer');
 ?>
 
 <!DOCTYPE html>

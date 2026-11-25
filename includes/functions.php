@@ -72,78 +72,50 @@ function validateConfirm($password, $confirm) {
 
 // ---------------------------------------------------------
 // Account functions
-// We don't have a database, so the accounts are saved in a file (data/accounts.php).
+// The accounts are saved in the "users" table of the MySQL database (connection: $pdo from db.php).
 // This way they are still there after the session ends or the browser is closed.
 // ---------------------------------------------------------
 
-// Gets the list of registered accounts from the file. If there is none yet, it gives an empty list.
-function getAccounts() {
-    if (!file_exists(ACCOUNTS_FILE)) {
-        return [];
-    }
-    // The first line of the file is the PHP exit command (it protects the file), so remove it before reading the JSON.
-    $text = file_get_contents(ACCOUNTS_FILE);
-    $text = str_replace("<?php exit; ?>\n", "", $text);
-    $accounts = json_decode($text, true);
-
-    // If the file is empty or broken, json_decode() does not give an array, so use an empty list.
-    return is_array($accounts) ? $accounts : [];
-}
-
-// Writes the list of accounts to the file. Returns true if it was saved, false if not.
-function saveAccounts($accounts) {
-    // Create the "data" folder the first time (nothing happens if it already exists).
-    $folder = dirname(ACCOUNTS_FILE);
-    if (!is_dir($folder)) {
-        mkdir($folder, 0755, true);
-    }
-    $text = "<?php exit; ?>\n" . json_encode($accounts, JSON_PRETTY_PRINT);
-    // LOCK_EX stops two sign ups from writing at the same time.
-    return file_put_contents(ACCOUNTS_FILE, $text, LOCK_EX) !== false;
-}
-
-// Finds an account using the email. It checks the staff accounts first, then the customers who signed up.
+// Finds an account using the email. The staff and the customers are both in the users table.
 // Returns the account array, or null if there is no match.
 function findAccount($email) {
+    /** @var PDO $pdo */
+    global $pdo;
     $email = strtolower($email);
 
-    foreach (STAFF_ACCOUNTS as $staff) {
-        if ($staff['email'] === $email) {
-            return [
-                'username' => $staff['username'],
-                'email'    => $staff['email'],
-                'password' => password_hash($staff['password'], PASSWORD_DEFAULT),
-                'role'     => 'staff'
-            ];
-        }
-    }
+    // Prepared statement: the ? is filled in by execute(), so the email can't break the SQL query.
+    $stmt = $pdo->prepare("SELECT user_id, username, email, password, role FROM users WHERE email = ?");
+    $stmt->execute([$email]);
+    $account = $stmt->fetch();
 
-    foreach (getAccounts() as $account) {
-        if ($account['email'] === $email) {
-            return $account;
-        }
-    }
-    return null;
+    return $account ? $account : null;
 }
 
 // Saves a new customer account. The password is hashed so it is not saved as plain text.
-// Returns true if the account was saved, false if the file could not be written.
+// Returns true if the account was saved, false if it could not be saved.
 function registerAccount($username, $email, $password) {
-    $accounts = getAccounts();
-    $accounts[] = [
-        'username' => $username,
-        'email'    => strtolower($email),
-        'password' => password_hash($password, PASSWORD_DEFAULT),
-        'role'     => 'customer'
-    ];
-    return saveAccounts($accounts);
+    /** @var PDO $pdo */
+    global $pdo;
+    try {
+        // The role is always 'customer' here. It is set by the system and never taken from the form.
+        $stmt = $pdo->prepare("INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, 'customer')");
+        return $stmt->execute([
+            $username,
+            strtolower($email),
+            password_hash($password, PASSWORD_DEFAULT)
+        ]);
+    } catch (PDOException $e) {
+        // Example: the same email was saved at the same time (the email column is UNIQUE).
+        return false;
+    }
 }
 
-// Logs the user in by saving their username, email, and role in the session.
+// Logs the user in by saving their user id, username, email, and role in the session.
 // session_regenerate_id() gives a new session id after login for safety.
 function loginUser($account) {
     session_regenerate_id(true);
     $_SESSION['user'] = [
+        'user_id'  => $account['user_id'],
         'username' => $account['username'],
         'email'    => $account['email'],
         'role'     => $account['role'] ?? 'customer'
@@ -199,42 +171,78 @@ function getGreeting() {
     }
 }
 
-// Returns true if the user is still locked out because of too many wrong attempts.
-function isLockedOut() {
-    $attempts = $_SESSION['attempts'] ?? 0;
-    $lockedUntil = $_SESSION['locked_until'] ?? 0;
+// Saves every login try in the login_attempts table, even if the email does not exist.
+// $success is true for a correct login and false for a wrong one.
+function recordAttempt($email, $success) {
+    /** @var PDO $pdo */
+    global $pdo;
+    $stmt = $pdo->prepare(
+        "INSERT INTO login_attempts (email, ip_address, is_successful, attempted_at) VALUES (?, ?, ?, ?)"
+    );
+    $stmt->execute([
+        strtolower($email),
+        $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0',
+        $success ? 1 : 0,
+        date('Y-m-d H:i:s')   // uses the PHP time (Manila) so it matches time() in the checks below
+    ]);
+}
 
-    if ($attempts >= MAX_ATTEMPTS && time() >= $lockedUntil) {
-        resetAttempts();   // the waiting time is done, so the attempts start again from 0
+// Counts the wrong attempts after the last successful login of this email.
+// Also gives the time of the last wrong attempt. Returns an array with "total" and "last_try".
+function getFailures($email) {
+    /** @var PDO $pdo */
+    global $pdo;
+    $email = strtolower($email);
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) AS total, MAX(attempted_at) AS last_try
+         FROM login_attempts
+         WHERE email = ? AND is_successful = 0
+           AND attempted_at > COALESCE(
+               (SELECT MAX(attempted_at) FROM login_attempts WHERE email = ? AND is_successful = 1),
+               '1970-01-01 00:00:00')"
+    );
+    $stmt->execute([$email, $email]);
+    return $stmt->fetch();
+}
+
+// Returns true if the user is still locked out because of too many wrong attempts.
+// Every 3rd wrong attempt starts a lockout. After the waiting time, the user gets 3 new tries.
+function isLockedOut($email) {
+    $failures = getFailures($email);
+
+    // total % MAX_ATTEMPTS is 0 on the 3rd, 6th, 9th... wrong attempt (the ones that start a lockout).
+    if ($failures['total'] == 0 || $failures['total'] % MAX_ATTEMPTS !== 0) {
         return false;
     }
-    return $attempts >= MAX_ATTEMPTS;
+    // Locked only while the last wrong attempt is still within the lockout time.
+    return (time() - strtotime($failures['last_try'])) < LOCKOUT_SECONDS;
 }
 
 // Returns how many seconds are left before the user can try again.
-function secondsLeft() {
-    return max(0, ($_SESSION['locked_until'] ?? 0) - time());
-}
-
-// Adds 1 to the failed attempts. When it reaches the limit, the lockout timer starts.
-function recordFailedAttempt() {
-    $_SESSION['attempts'] = ($_SESSION['attempts'] ?? 0) + 1;
-    if ($_SESSION['attempts'] >= MAX_ATTEMPTS) {
-        $_SESSION['locked_until'] = time() + LOCKOUT_SECONDS;
+function secondsLeft($email) {
+    $failures = getFailures($email);
+    if ($failures['last_try'] === null) {
+        return 0;
     }
+    return max(0, LOCKOUT_SECONDS - (time() - strtotime($failures['last_try'])));
 }
 
-// Sets the failed attempts back to 0. Used after a successful login or when the lockout ends.
-function resetAttempts() {
-    $_SESSION['attempts'] = 0;
-    $_SESSION['locked_until'] = 0;
+// Returns how many wrong attempts are left before the lockout.
+function attemptsLeft($email) {
+    $failures = getFailures($email);
+    return MAX_ATTEMPTS - ($failures['total'] % MAX_ATTEMPTS);
 }
 
 
 
-// Logs the user out by removing them from the session.
+// Logs the user out by clearing the session data, deleting the session cookie, and destroying the session.
 function logoutUser() {
-    unset($_SESSION['user']);
+    $_SESSION = [];
+    if (ini_get("session.use_cookies")) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+    }
+    session_destroy();
 }
 
 // Returns true if there is a user logged in.

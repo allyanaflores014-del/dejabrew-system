@@ -14,6 +14,8 @@ $email = "";
 $emailError = "";
 $passwordError = "";
 $success = "";
+// Seconds left in the lockout. It stays 0 if the user is not locked out. The JavaScript uses it for the countdown.
+$lockSeconds = 0;
 
 // Superglobal ($_GET): reads the "action" in the URL, like login.php?action=logout.
 // The ?? operator makes it "" if there is no action in the URL.
@@ -57,17 +59,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
   // Only check the account if both fields have no errors.
   if ($emailError === "" && $passwordError === "") {
     // Attempt limiter: if the user failed too many times, they can't log in for a short time.
-    if (isLockedOut()) {
-      $passwordError = "Too many failed attempts. Try again in " . secondsLeft() . " seconds.";
+    // The attempts are saved in the login_attempts table, so isLockedOut() needs the email.
+    if (isLockedOut($email)) {
+      $lockSeconds = secondsLeft($email);
+      $passwordError = "Too many failed attempts. Try again in " . $lockSeconds . " seconds.";
     } else {
       // Look for the account with this email. It gives null if there is none.
       $account = findAccount($email);
 
       // password_verify() compares the typed password with the hashed password that was saved.
       if ($account !== null && password_verify($password, $account['password'])) {
-        // Correct login: reset the failed attempts, save the user in the session,
-        // then go to the right home page (staff and customer have different pages).
-        resetAttempts();
+        // Correct login: save the successful attempt (this also resets the wrong attempts),
+        // save the user in the session, then go to the right home page (staff and customer have different pages).
+        recordAttempt($email, true);
         loginUser($account);
         $destination = getHomePage($account['role'] ?? 'customer');
         if ($next === "cart" && ($account['role'] ?? 'customer') === 'customer') {
@@ -77,14 +81,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
         exit;
       } else {
         // Wrong email or password, so count it as a failed attempt.
-        recordFailedAttempt();
-        $attemptsLeft = MAX_ATTEMPTS - $_SESSION['attempts'];   // arithmetic operator (subtraction)
+        recordAttempt($email, false);
 
         // Show how many tries are left, or say that the user is now locked out.
-        if ($attemptsLeft > 0) {
-          $passwordError = "Incorrect email or password. " . $attemptsLeft . " attempt(s) left.";
+        if (isLockedOut($email)) {
+          $lockSeconds = secondsLeft($email);
+          $passwordError = "Too many failed attempts. Try again in " . $lockSeconds . " seconds.";
         } else {
-          $passwordError = "Too many failed attempts. Try again in " . secondsLeft() . " seconds.";
+          $passwordError = "Incorrect email or password. " . attemptsLeft($email) . " attempt(s) left.";
         }
       }
     }
@@ -153,9 +157,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
                 src="login_assets/eye.svg" alt="" width="20" height="20"></button>
           </div>
           <!-- Shows the password error or the attempt limit message -->
-          <p class="error"><?php echo escape($passwordError); ?></p>
+          <p class="error" id="password-error" data-lock="<?php echo (int) $lockSeconds; ?>"><?php echo escape($passwordError); ?></p>
         </div>
-        <button class="submit" type="submit" name="submit">Sign In</button>
+        <button class="submit" type="submit" name="submit" id="submit-btn">Sign In</button>
       </form>
       <p class="switch">Don't have an account? <a href="signup.php">Sign Up</a></p>
     </section>
