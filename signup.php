@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
     // Only save the account if there are no errors in any field.
     // && is a logical operator, so all of the conditions have to be true.
     if ($usernameError === "" && $emailError === "" && $passwordError === "" && $confirmError === "") {
-        // registerAccount() gives true if the account was saved in the file, false if it could not be saved.
+        // registerAccount() gives true if the account was saved in the database, false if it could not be saved.
         if (registerAccount($username, $email, $password)) {
             // Gets the password strength (Weak, Medium, or Strong) to show in the message.
             $strength = getPasswordStrength($password);
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign Up | DejaBrew</title>
-    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/png" href="assets/db-logo.png">
@@ -72,16 +72,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
     <!-- Import: the navbar is in its own file so the login and sign up pages use the same header -->
     <?php require_once 'includes/login-signup-header.php'; ?>
     <main class="stage">
-        
-        
+
+
         <!-- Decorative images on the left side. aria-hidden so screen readers skip them -->
         <div class="visual" aria-hidden="true">
             <img class="table" src="login_assets/images/table.png" alt="">
             <img
-            class="curve"
-            src="login_assets/images/curve.png"
-            alt=""
-            aria-hidden="true">
+                class="curve"
+                src="login_assets/images/curve.png"
+                alt=""
+                aria-hidden="true">
             <img class="drinks" src="login_assets/images/drinksdesign.png" alt="">
         </div>
         <section class="panel">

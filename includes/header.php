@@ -1,7 +1,9 @@
 <!-- Menu button for phones (css/navbar-mobile.css and js/navbar-mobile.js).
      The link and script are in this file so every page that includes the header gets them. -->
 <link rel="stylesheet" href="css/navbar-mobile.css">
+<link rel="stylesheet" href="css/customer-account.css">
 <script src="js/navbar-mobile.js" defer></script>
+<script src="js/customer-account.js" defer></script>
 
 <header class="navbar">
     <div class="navbar-inner">
@@ -35,19 +37,35 @@
                         <span class="cart-count" id="cart-count" hidden>0</span>
                     </a>
                 </li>
-                <li>
-                    <?php if (isLoggedIn()): ?>
-                        <!-- Logged in: logout icon -->
-                        <a href="logout.php" class="icon-link" aria-label="Log out">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                <path d="M16 17l5-5-5-5" />
-                                <path d="M21 12H9" />
-                            </svg>
-                        </a>
-                    <?php else: ?>
-                        <!-- Guest: Sign In link -->
+                <li class="account-menu">
+                    <?php if (isLoggedIn() && getRole() === 'customer'): ?>
+                        <button type="button" class="account-trigger" id="account-trigger"
+                            aria-expanded="false" aria-controls="account-dropdown">
+                            <span class="account-trigger__icon" aria-hidden="true">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="3.5" />
+                                    <path d="M5 20a7 7 0 0 1 14 0" />
+                                </svg>
+                            </span>
+                            <span class="account-trigger__text">
+                                <strong><?= escape($_SESSION['user']['username'] ?? 'Account') ?></strong>
+                                <small><?= escape($_SESSION['user']['email'] ?? '') ?></small>
+                            </span>
+                            <span class="account-trigger__chevron" aria-hidden="true">⌄</span>
+                        </button>
+                        <div class="account-dropdown" id="account-dropdown" hidden>
+                            <a href="profile.php">
+                                <span aria-hidden="true">♙</span> My Profile
+                            </a>
+                            <a href="receipt.php">
+                                <span aria-hidden="true">▤</span> My Orders
+                            </a>
+                            <a href="logout.php" class="account-dropdown__logout">
+                                <span aria-hidden="true">↪</span> Logout
+                            </a>
+                        </div>
+                    <?php elseif (!isLoggedIn()): ?>
                         <a href="login.php">Sign In</a>
                     <?php endif; ?>
                 </li>

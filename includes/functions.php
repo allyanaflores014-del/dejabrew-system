@@ -3,9 +3,9 @@
 // Functions used by login.php and signup.php.
 // The validate functions return "" if the input is okay, or an error message if not.
 
-// Import: loads the settings and starts the session.
-// I used require_once because the system can't work without config.php.
-require_once __DIR__ . '/config.php';
+// Import: loads the database connection, settings, and starts the session.
+// I used require_once because the system can't work without db.php.
+require_once __DIR__ . '/db.php';
 
 // Replaces the special characters in the text so user input can't break the HTML.
 function escape($text) {

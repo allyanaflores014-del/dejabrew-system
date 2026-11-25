@@ -1,0 +1,115 @@
+/* Customer account dropdown */
+.account-menu {
+  position: relative;
+}
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #eadfd3;
+  border-radius: 999px;
+  background: #fff;
+  padding: 6px 11px;
+  color: var(--ink, #24160f);
+  text-align: left;
+}
+.account-trigger:hover {
+  border-color: var(--brown, #a8764c);
+}
+.account-trigger__icon {
+  display: grid;
+  place-items: center;
+}
+.account-trigger__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.account-trigger__text strong {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.account-trigger__text small {
+  color: #806e60;
+  font-size: 0.58rem;
+}
+.account-trigger__chevron {
+  font-size: 1rem;
+  margin-left: 2px;
+}
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 100;
+  width: 190px;
+  padding: 7px;
+  border: 1px solid #eadfd3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(36, 22, 15, 0.14);
+}
+.account-dropdown a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  color: var(--ink, #24160f);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+.account-dropdown a:hover {
+  background: #f8f1e9;
+  color: var(--brown, #a8764c);
+}
+.account-dropdown .account-dropdown__logout {
+  color: #a33b32;
+}
+@media (max-width: 700px) {
+  .account-trigger {
+    width: 100%;
+    justify-content: flex-start;
+    border-radius: 8px;
+  }
+  .account-dropdown {
+    position: static;
+    width: 100%;
+    margin-top: 6px;
+    box-shadow: none;
+  }
+}
+
+/* Keep the shared customer header above page content and interactive. */
+header.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 2000;
+  isolation: isolate;
+}
+
+header.navbar .navbar-inner,
+header.navbar #main-nav,
+header.navbar .account-menu {
+  position: relative;
+}
+
+header.navbar .account-menu {
+  z-index: 2002;
+}
+
+header.navbar button.account-trigger {
+  position: relative;
+  z-index: 2003;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+header.navbar .account-dropdown {
+  position: absolute;
+  z-index: 2004;
+}
+
+header.navbar .account-dropdown[hidden] {
+  display: none !important;
+}
