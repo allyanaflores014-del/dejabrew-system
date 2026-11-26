@@ -185,24 +185,7 @@
 
   // Reads the orders saved by checkout, newest first.
   function loadOrders() {
-    // receipt.php?orders=none shows the empty page on purpose
-    if (page.dataset.forceEmpty === "1") {
-      return [];
-    }
-    // Only the orders of the logged-in customer (LOGGED_IN_USER is printed by receipt.php)
-    var user = typeof LOGGED_IN_USER !== "undefined" ? LOGGED_IN_USER : null;
-    if (!user || typeof getOrdersForCustomer !== "function") {
-      return [];
-    }
-
-    var saved = getOrdersForCustomer(user.email);
-    if (!Array.isArray(saved)) {
-      return [];
-    }
-
-    return saved.slice().sort(function (a, b) {
-      return new Date(b.createdAt) - new Date(a.createdAt);
-    });
+    return [];
   }
 
   function findOrder(orderId) {
@@ -411,7 +394,31 @@
 
   // Reads the orders again and redraws the page.
   function render() {
-    orders = loadOrders();
+    if (page.dataset.forceEmpty === "1") {
+      orders = [];
+      showEmptyOrders();
+      return;
+    }
+    fetch("order-actions.php?action=customer_orders")
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        if (!result.success) throw new Error(result.message || "Could not load orders.");
+        orders = result.data;
+        displayOrders();
+      })
+      .catch(function () { showEmptyOrders(); });
+  }
+
+  function showEmptyOrders() {
+    layout.hidden = true;
+    emptyBox.hidden = false;
+    page.classList.add("mo-page--empty");
+    list.innerHTML = "";
+    receiptBox.innerHTML = "";
+    closeReceiptSheet();
+  }
+
+  function displayOrders() {
 
     // no orders: show the "No orders yet" page
     if (orders.length === 0) {

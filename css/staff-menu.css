@@ -331,6 +331,16 @@
 
 .btn-pill.btn-restore:hover { background-color: #2f7425; border-color: #2f7425; }
 
+/* Delete Permanently (archived products): red, because it cannot be undone */
+.btn-pill.btn-delete {
+    padding: 5px 24px;
+    border-color: #e8421f;
+    background-color: #e8421f;
+    color: var(--white);
+}
+
+.btn-pill.btn-delete:hover { background-color: #c73516; border-color: #c73516; }
+
 /* Availability button: green when the product is Not Available (action = make it available) */
 .btn-availability {
     padding: 5px 24px;

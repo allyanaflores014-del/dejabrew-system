@@ -33,15 +33,18 @@ if (empty($_SESSION['csrf'])) {
 }
 
 // Returns a posted value as text. If it is missing or is not text (like an array), it returns "".
-function postText($key) {
+function postText($key)
+{
     return (isset($_POST[$key]) && is_string($_POST[$key])) ? $_POST[$key] : '';
 }
 
 // Shows a success / error / info box. $message is null or an array with "type" and "text".
-function renderAlert($message) {
+function renderAlert($message)
+{
     if ($message === null) {
         return;
     }
+
     $role = ($message['type'] === 'error') ? 'alert' : 'status';
     echo '<div class="profile-alert is-' . escape($message['type']) . '" role="' . $role . '">'
         . escape($message['text']) . '</div>';
@@ -65,6 +68,7 @@ $email = $user['email'];
 if (isset($_SESSION['profile_flash'])) {
     $flash = $_SESSION['profile_flash'];
     unset($_SESSION['profile_flash']);
+
     if (isset($messages[$flash['form']])) {
         $messages[$flash['form']] = ['type' => 'success', 'text' => $flash['text']];
     }
@@ -90,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Same rules as signup (functions.php), plus the column length of the email.
         $errors['username'] = validateUsername($username);
         $errors['email'] = validateEmail($email);
+
         if ($errors['email'] === '' && strlen($email) > 100) {
             $errors['email'] = 'Email must be 100 characters or less.';
         }
@@ -98,19 +103,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($errors['username'] === '' && $errors['email'] === '') {
             $stmt = $pdo->prepare("SELECT user_id FROM users WHERE username = ? AND user_id <> ?");
             $stmt->execute([$username, $userId]);
+
             if ($stmt->fetch()) {
                 $errors['username'] = 'That username is already taken.';
             }
 
             $stmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? AND user_id <> ?");
             $stmt->execute([$email, $userId]);
+
             if ($stmt->fetch()) {
                 $errors['email'] = 'That email is already registered.';
             }
         }
 
         if ($errors['username'] !== '' || $errors['email'] !== '') {
-            $messages['profile'] = ['type' => 'error', 'text' => 'Please fix the highlighted fields.'];
+            // Field-specific errors are shown below their inputs.
 
         } elseif ($username === $user['username'] && $email === $user['email']) {
             $messages['profile'] = ['type' => 'info', 'text' => 'No changes to save.'];
@@ -148,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $errors['new_password'] = validatePassword($newPassword);
+
         if ($errors['new_password'] === '' && $errors['current_password'] === '' && $newPassword === $currentPassword) {
             $errors['new_password'] = 'New password must be different from your current password.';
         }
@@ -155,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['confirm_password'] = validateConfirm($newPassword, $confirmPassword);
 
         if ($errors['current_password'] !== '' || $errors['new_password'] !== '' || $errors['confirm_password'] !== '') {
-            $messages['password'] = ['type' => 'error', 'text' => 'Please fix the highlighted fields.'];
+            // Field-specific errors are shown below their inputs.
         } else {
             try {
                 // The new password is hashed. It is never saved as plain text.
@@ -201,15 +209,11 @@ $createdAt = !empty($user['created_at']) ? date('F j, Y', strtotime($user['creat
 </head>
 
 <body class="staff-body">
-
     <div class="staff-shell">
-
         <?php include __DIR__ . '/includes/staff-sidebar.php'; ?>
 
         <main class="staff-main">
-
             <section class="profile-section">
-
                 <div class="profile-heading">
                     <h1>My Profile</h1>
                     <p class="profile-subtitle">View your account details and keep them up to date.</p>
@@ -247,13 +251,10 @@ $createdAt = !empty($user['created_at']) ? date('F j, Y', strtotime($user['creat
                 </div>
 
                 <div class="profile-grid">
-
                     <!-- Edit Profile -->
                     <section class="profile-card" id="edit-profile" aria-labelledby="edit-profile-title">
                         <h2 id="edit-profile-title">Edit Profile</h2>
                         <p class="card-note">Update your username and email address.</p>
-
-                        <?php renderAlert($messages['profile']); ?>
 
                         <form method="post" action="staff-profile.php#edit-profile" novalidate>
                             <input type="hidden" name="csrf" value="<?= escape($_SESSION['csrf']) ?>">
@@ -287,8 +288,6 @@ $createdAt = !empty($user['created_at']) ? date('F j, Y', strtotime($user['creat
                     <section class="profile-card" id="change-password" aria-labelledby="change-password-title">
                         <h2 id="change-password-title">Change Password</h2>
                         <p class="card-note">Use at least 8 characters.</p>
-
-                        <?php renderAlert($messages['password']); ?>
 
                         <form method="post" action="staff-profile.php#change-password" novalidate>
                             <input type="hidden" name="csrf" value="<?= escape($_SESSION['csrf']) ?>">
@@ -327,14 +326,19 @@ $createdAt = !empty($user['created_at']) ? date('F j, Y', strtotime($user['creat
                             <button type="submit" class="profile-btn">Update password</button>
                         </form>
                     </section>
-
                 </div>
             </section>
-
         </main>
-
     </div>
 
+    <?php if ($messages['profile'] !== null || $messages['password'] !== null): ?>
+        <div class="profile-toast is-<?= escape($messages['profile']['type'] ?? $messages['password']['type']) ?>"
+            role="status" aria-live="polite">
+            <?= escape($messages['profile']['text'] ?? $messages['password']['text']) ?>
+        </div>
+    <?php endif; ?>
+
+    <script src="js/profile-notifications.js"></script>
     <script src="js/staff-profile.js"></script>
 </body>
 

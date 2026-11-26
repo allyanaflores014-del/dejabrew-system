@@ -46,8 +46,8 @@ $pageUrl = basename($_SERVER['PHP_SELF']);
     <!-- Import: include loads the navbar (includes/header.php) so all pages use the same one -->
     <?php include __DIR__ . '/includes/header.php'; ?>
 
-    <!-- The orders are saved by the cart in js/orders-data.js,
-         so an order placed at checkout shows up here. js/receipt.js builds the order cards
+    <!-- The orders are saved in MySQL during checkout. js/receipt.js retrieves them
+         from order-actions.php and builds the order cards
          and the receipts inside #mo-list and #mo-receipts.
          The PHP variables above are passed to the JavaScript using data- attributes.
          escape() makes the values safe to print in the HTML. -->

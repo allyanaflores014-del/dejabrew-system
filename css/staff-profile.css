@@ -287,3 +287,37 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+.field-error {
+  margin: 4px 0 2px;
+  color: #b42318;
+  font-size: 0.72rem;
+}
+.profile-form input[aria-invalid="true"] {
+  border-color: #c0392b;
+  outline-color: #c0392b;
+}
+.profile-toast {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 9999;
+  max-width: min(380px, calc(100% - 32px));
+  padding: 13px 18px;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(35, 22, 14, 0.18);
+  font: 500 0.82rem/1.45 Poppins, sans-serif;
+  animation: profileToastIn 0.22s ease-out;
+}
+.profile-toast.is-success { background: #e8f2e3; color: #315f2b; border: 1px solid #b9d2b1; }
+.profile-toast.is-error { background: #fff0ee; color: #9a352b; border: 1px solid #e8b8b2; }
+@keyframes profileToastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.password-input-wrap { position: relative; width: 100%; }
+.password-input-wrap input { width: 100%; padding-right: 48px !important; }
+.password-toggle { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); border: 0; background: transparent; color: #6b5547; cursor: pointer; padding: 6px; font-size: 18px; line-height: 1; }
+.password-toggle:focus-visible { outline: 2px solid #b17b4d; outline-offset: 2px; border-radius: 4px; }
+.password-toggle__hide { display: none; }
+.password-toggle.is-visible .password-toggle__show { display: none; }
+.password-toggle.is-visible .password-toggle__hide { display: inline; }

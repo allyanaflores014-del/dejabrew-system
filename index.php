@@ -116,6 +116,9 @@ $sugarLevels = ['0%', '25%', '50%', '75%', '100%'];
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <?php include __DIR__ . '/includes/notifications.php'; ?>
 
+    <script>
+        const LOGGED_IN_USER = <?= isLoggedIn() ? json_encode($_SESSION['user'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) : 'null' ?>;
+    </script>
     <script src="js/availability.js"></script>
     <script src="js/cart.js"></script>
     <script src="js/script.js"></script>

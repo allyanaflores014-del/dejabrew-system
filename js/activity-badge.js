@@ -5,14 +5,25 @@
     return typeof LOGGED_IN_USER !== "undefined" ? LOGGED_IN_USER : null;
   }
 
+  var customerOrders = [];
+
   function getOrdersList() {
-    try {
-      var user = getUser();
-      if (user && typeof getOrdersForCustomer === "function") {
-        return getOrdersForCustomer(user.email) || [];
-      }
-    } catch (e) {}
-    return [];
+    return customerOrders;
+  }
+
+  function loadCustomerOrders() {
+    var user = getUser();
+    if (!user || user.role !== "customer") return;
+
+    fetch("order-actions.php?action=customer_orders")
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        if (result.success && Array.isArray(result.data)) {
+          customerOrders = result.data;
+          refresh();
+        }
+      })
+      .catch(function (error) { console.error("Could not refresh activity:", error); });
   }
 
   // Per-customer ang tala, para hindi maghalo kapag magkaibang account
@@ -85,7 +96,10 @@
 
   window.refreshActivityBadge = refresh;
 
-  document.addEventListener("DOMContentLoaded", refresh);
-  window.addEventListener("storage", refresh);
-  setInterval(refresh, 3000);
+  document.addEventListener("DOMContentLoaded", function () {
+    loadCustomerOrders();
+    refresh();
+  });
+  window.addEventListener("focus", loadCustomerOrders);
+  setInterval(loadCustomerOrders, 10000);
 })();

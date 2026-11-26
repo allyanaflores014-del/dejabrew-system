@@ -1,5 +1,10 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';   // starts the session, so we know who is logged in
+// Guests go to the login page and come back to the cart after signing in (login.php?next=cart).
+if (!isLoggedIn()) {
+    header("Location: login.php?next=cart");
+    exit;
+}
 requireRole('customer');
 ?>
 
@@ -54,20 +59,12 @@ requireRole('customer');
                <label for="pickup-time">Pickup Time:</label>
                <select id="pickup-time"></select>
 
-                <label for="payment-method">Payment Method:</label>
-                <select id="payment-method">
-                    <option value="cash" selected>Cash (pay upon pickup)</option>
-                </select>
+                <label for="payment-method-display">Payment Method:</label>
+                <input type="text" id="payment-method-display" value="Cash (pay upon pickup)" readonly>
+                <input type="hidden" id="payment-method" value="cash">
 
                 <label for="barista-note">Note to Barista:</label>
                 <textarea id="barista-note" rows="3" placeholder="e.g. Less ice"></textarea>
-
-                <label for="voucher-code">Promo / Voucher Code:</label>
-                <div class="voucher-row">
-                    <input type="text" id="voucher-code" placeholder="e.g. DEJA5">
-                    <button type="button" class="btn btn-primary" id="apply-voucher-btn">Apply</button>
-                </div>
-                <p id="voucher-message" class="voucher-message"></p>
 
                 <div class="summary-row">
                     <span>Subtotal <span id="item-count"></span></span>

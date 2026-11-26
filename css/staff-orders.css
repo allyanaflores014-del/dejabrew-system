@@ -107,7 +107,7 @@ a {
 .staff-sidebar {
     background-color: var(--espresso);
     color: var(--white);
-    border-top-right-radius: 36px;
+    border-top-right-radius: 0;
     padding: 24px 16px;
     display: flex;
     flex-direction: column;

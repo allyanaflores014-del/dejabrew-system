@@ -68,7 +68,7 @@ const detailPanel = document.getElementById('order-detail');
 
 
 // ========== 4. FILTER AND SEARCH (NEW) ==========
-let activeStatus = 'all';   // all | pending | preparing | completed
+let activeStatus = 'all';   // all | pending | preparing | completed | cancelled
 let searchText = '';        // whatever the staff typed in the search box
 
 const searchInput = document.getElementById('order-search');
@@ -76,6 +76,11 @@ const filterPills = document.querySelectorAll('.filter-pill');
 
 // Does this order pass the current filter AND the current search?
 function matchesFilters(order) {
+
+    // All orders shows active orders only. Cancelled orders have their own tab.
+    if (activeStatus === 'all' && order.status === 'cancelled') {
+        return false;
+    }
 
     // 1. Status filter
     if (activeStatus !== 'all' && order.status !== activeStatus) {
@@ -266,11 +271,28 @@ function updateOrderStatus(id, newStatus) {
     });
     if (!order) return;
 
-    order.status = newStatus;
-    saveOrders(orders);
+    const form = new FormData();
+    form.append('action', 'order_status');
+    form.append('order_id', id);
+    form.append('status', newStatus);
 
-    renderOrders();     // the badge in the list changes
-    showDetail(order);  // the badge and buttons in the panel change
+    fetch('order-actions.php', { method: 'POST', body: form })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+            if (!result.success) throw new Error(result.message || 'Could not update order.');
+            order.status = newStatus;
+            saveOrders(orders);
+            renderOrders();
+
+            if (newStatus === 'cancelled') {
+                closeDetail();
+            } else {
+                showDetail(order);
+            }
+        })
+        .catch(function (error) {
+            alert(error.message);
+        });
 }
 
 // "Start Preparing" / "Mark as Completed" button
@@ -316,7 +338,7 @@ function refreshList() {
     }
 }
 
-// Clicking All orders / Pending / Preparing / Completed
+// Clicking All orders / Pending / Preparing / Completed / Cancelled
 filterPills.forEach(function (pill) {
     pill.addEventListener('click', function () {
         activeStatus = pill.dataset.status;
@@ -349,4 +371,4 @@ document.addEventListener('keydown', function (event) {
     }
 });
 // ========== 10. WHEN THE PAGE LOADS ==========
-renderOrders();
+loadOrdersFromDatabase('orders_list').then(renderOrders).catch(function (error) { alert(error.message); });

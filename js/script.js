@@ -280,9 +280,7 @@ function addCardToCart(card) {
     };
  
     // addToCart() (from cart.js) adds one drink per call, so call it once per quantity.
-    for (let i = 0; i < quantity; i++) {
-        addToCart(product);
-    }
+    addToCart(product, quantity);
  
     showToast((quantity > 1 ? quantity + ' x ' : '') + product.name + ' added to cart');
  

@@ -52,6 +52,7 @@ requireRole('staff');
                         <button type="button" class="filter-pill" data-status="pending">Pending</button>
                         <button type="button" class="filter-pill" data-status="preparing">Preparing</button>
                         <button type="button" class="filter-pill" data-status="completed">Completed</button>
+                        <button type="button" class="filter-pill" data-status="cancelled">Cancelled</button>
                     </div>
 
                     <div class="orders-table-head">

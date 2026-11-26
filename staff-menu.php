@@ -142,8 +142,9 @@ if (empty($_SESSION['csrf'])) {
 
                                         <div class="detail-actions">
                                             <?php if ($product['archived']): ?>
-                                                <!-- Archived: only Restore. is_available is not changed by restoring. -->
+                                                <!-- Archived: Restore or Delete Permanently. is_available is not changed by restoring. -->
                                                 <button type="button" class="btn-pill btn-restore">Restore</button>
+                                                <button type="button" class="btn-pill btn-delete">Delete Permanently</button>
                                             <?php else: ?>
                                                 <button type="button" class="btn-pill btn-availability">
                                                     <?= $product['available'] ? 'Mark as Not Available' : 'Mark as Available' ?>

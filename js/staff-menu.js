@@ -5,7 +5,7 @@
 // 3. Expand a row
 // 4. Search + category filter + Active / Archived tabs
 // 5. Add / Edit product
-// 6. Archive / restore product
+// 6. Archive / restore product (and delete permanently)
 // 7. Categories (add, rename, delete)
 // =====================================================
 
@@ -320,6 +320,34 @@ menuList.addEventListener('click', function (event) {
     });
 });
 
+
+// ---------- 6.1 Delete product permanently ----------
+// Only archived products show this button. The product row is removed from the database.
+menuList.addEventListener('click', function (event) {
+    var button = event.target.closest('.btn-delete');
+    if (!button || button.disabled) return;
+
+    var item = button.closest('.menu-item');
+
+    askConfirm(
+        'Delete product permanently?',
+        'Delete "' + item.dataset.fullName + '" for good? This cannot be undone. Past orders will still show the product name.',
+        'Delete'
+    ).then(function (confirmed) {
+        if (!confirmed) return;
+
+        button.disabled = true;   // no double clicks while the request is running
+
+        sendToServer({ action: 'delete_product', product_id: item.dataset.id }).then(function (result) {
+            if (result.ok) {
+                location.reload();
+            } else {
+                button.disabled = false;
+                alert(result.message || 'Could not delete the product.');
+            }
+        });
+    });
+});
 
 // ---------- 7. Categories ----------
 var categoryDialog = document.getElementById('category-dialog');

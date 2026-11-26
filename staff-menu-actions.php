@@ -192,6 +192,32 @@ try {
             respond(true, $archived ? 'Product archived successfully.' : 'Product restored successfully.');
             break;
 
+        // --- Delete a product permanently ---
+        // Only archived products can be deleted. Old orders keep their name and price
+        // because order_items.product_id is set to NULL when the product is deleted.
+        case 'delete_product':
+            $id = (int) ($_POST['product_id'] ?? 0);
+
+            if ($id <= 0) {
+                respond(false, 'Invalid product.');
+            }
+
+            $stmt = $pdo->prepare('SELECT image, is_archived FROM products WHERE product_id = ?');
+            $stmt->execute([$id]);
+            $product = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$product) {
+                respond(false, 'That product no longer exists.');
+            }
+            if ((int) $product['is_archived'] !== 1) {
+                respond(false, 'Archive the product first before deleting it.');
+            }
+
+            $stmt = $pdo->prepare('DELETE FROM products WHERE product_id = ?');
+            $stmt->execute([$id]);
+            deleteImageFile($product['image']);   // remove the picture (uploaded pictures only)
+            respond(true, 'Product deleted permanently.');
+            break;
+
         // --- Categories ---
         case 'add_category':
         case 'rename_category':
