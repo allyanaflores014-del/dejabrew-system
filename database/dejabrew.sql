@@ -36,6 +36,7 @@ CREATE TABLE products (
     is_available TINYINT(1)   NOT NULL DEFAULT 1,
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    is_archived  TINYINT(1)   NOT NULL DEFAULT 0,
     INDEX idx_products_category (category_id),
     CONSTRAINT fk_products_category FOREIGN KEY (category_id)
         REFERENCES categories (category_id) ON DELETE RESTRICT ON UPDATE CASCADE

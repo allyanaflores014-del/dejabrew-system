@@ -1,12 +1,14 @@
-
 <?php
 /**
  * products.php - loads products and categories from the database.
  * Gives the pages two variables:
  *   $products   -> same shape as before (id, prefix, name, category, image, description, price)
- *                  plus: full_name, category_name, available
+ *                  plus: full_name, category_name, available, archived
  *   $categories -> list of [id, name]
  * 'category' is the category ID (as text). The filter buttons use the same value.
+ *
+ * Archived products (is_archived = 1) are hidden by default, so the customer pages never see them.
+ * staff-menu.php sets $includeArchivedProducts = true BEFORE including this file to get them too.
  */
 require_once __DIR__ . '/db.php';
 
@@ -22,13 +24,17 @@ function splitProductName(string $fullName): array
     return [substr($fullName, 0, $space), substr($fullName, $space + 1)];
 }
 
+// false (default) = customer pages: active products only. true = staff page: active + archived.
+$includeArchived = $includeArchivedProducts ?? false;
+
 $products = [];
 $result = $pdo->query(
     'SELECT p.product_id, p.product_name, p.description, p.image, p.base_price,
-            p.is_available, p.category_id, c.category_name
+            p.is_available, p.is_archived, p.category_id, c.category_name
      FROM products p
-     JOIN categories c ON c.category_id = p.category_id
-     ORDER BY p.product_id'
+     JOIN categories c ON c.category_id = p.category_id'
+    . ($includeArchived ? '' : ' WHERE p.is_archived = 0')
+    . ' ORDER BY p.product_id'
 );
 
 while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
@@ -45,6 +51,7 @@ while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
         'description' => $row['description'],
         'price' => (int) $row['base_price'],
         'available' => (int) $row['is_available'] === 1,
+        'archived' => (int) $row['is_archived'] === 1,
     ];
 }
 

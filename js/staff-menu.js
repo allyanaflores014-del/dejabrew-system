@@ -3,9 +3,9 @@
 // 1. Helpers (send requests to PHP)
 // 2. Show status / availability switch
 // 3. Expand a row
-// 4. Search + category filter
+// 4. Search + category filter + Active / Archived tabs
 // 5. Add / Edit product
-// 6. Delete product
+// 6. Archive / restore product
 // 7. Categories (add, rename, delete)
 // =====================================================
 
@@ -30,11 +30,13 @@ function sendToServer(fields, formData) {
 // Shows a "Are you sure?" box. Gives back a Promise: true = confirmed.
 var confirmDialog = document.getElementById('confirm-dialog');
 
-function askConfirm(title, message, buttonText) {
+// buttonClass is optional: 'btn-danger' (red, the default) or 'btn-primary' (for safe actions like Restore).
+function askConfirm(title, message, buttonText, buttonClass) {
     return new Promise(function (resolve) {
         document.getElementById('confirm-title').textContent = title;
         document.getElementById('confirm-message').textContent = message;
         document.getElementById('confirm-ok').textContent = buttonText;
+        document.getElementById('confirm-ok').className = buttonClass || 'btn-danger';
         confirmDialog.returnValue = '';
 
         confirmDialog.addEventListener('close', function () {
@@ -110,29 +112,63 @@ menuList.addEventListener('click', function (event) {
 });
 
 
-// ---------- 4. Search + category filter ----------
+// ---------- 4. Search + category filter + Active / Archived tabs ----------
 var searchInput = document.getElementById('menu-search');
 var emptyMessage = document.getElementById('menu-empty');
 var categoryList = document.getElementById('category-list');
+var menuTabs = document.querySelectorAll('.menu-tab');
 var activeCategory = 'all';   // 'all' or a category id
+var activeView = 'active';    // 'active' or 'archived'
 
 function applyFilters() {
     var term = searchInput.value.trim().toLowerCase();
+    var showArchived = activeView === 'archived';
     var shown = 0;
+    var archivedTotal = 0;
 
     items.forEach(function (item) {
+        var isArchived = item.dataset.archived === 'true';
+        if (isArchived) archivedTotal++;
+
+        var matchesView = isArchived === showArchived;
         var matchesCategory = activeCategory === 'all' || item.dataset.category === activeCategory;
         var matchesSearch = item.dataset.name.indexOf(term) !== -1;
-        var visible = matchesCategory && matchesSearch;
+        var visible = matchesView && matchesCategory && matchesSearch;
 
         item.hidden = !visible;
         if (visible) shown++;
     });
 
+    // "No archived products." only when nothing is archived at all
+    emptyMessage.textContent = (showArchived && archivedTotal === 0) ? 'No archived products.' : 'No products found.';
     emptyMessage.hidden = shown !== 0;
 }
 
 searchInput.addEventListener('input', applyFilters);
+
+// Active / Archived tabs. Search and the category filter keep working in both views.
+menuTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+        activeView = tab.dataset.view;
+
+        menuTabs.forEach(function (other) {
+            var isThis = other === tab;
+            other.classList.toggle('is-active', isThis);
+            other.setAttribute('aria-selected', isThis ? 'true' : 'false');
+        });
+
+        // Close any open row so the next view starts clean
+        items.forEach(function (item) {
+            item.classList.remove('is-open');
+            item.querySelector('.menu-detail').hidden = true;
+            item.querySelector('.menu-row').setAttribute('aria-expanded', 'false');
+        });
+
+        applyFilters();
+    });
+});
+
+applyFilters();   // show only the Active view when the page loads
 
 // Click a category to filter. Click it again to show everything.
 categoryList.addEventListener('click', function (event) {
@@ -241,25 +277,44 @@ menuList.addEventListener('click', function (event) {
 });
 
 
-// ---------- 6. Delete product ----------
+// ---------- 6. Archive / restore product ----------
+// Archiving only hides the product from customers. Nothing is deleted and availability is not changed.
 menuList.addEventListener('click', function (event) {
-    var deleteButton = event.target.closest('.btn-delete');
-    if (!deleteButton) return;
+    var archiveButton = event.target.closest('.btn-archive');
+    var restoreButton = event.target.closest('.btn-restore');
+    var button = archiveButton || restoreButton;
+    if (!button || button.disabled) return;
 
-    var item = deleteButton.closest('.menu-item');
+    var item = button.closest('.menu-item');
+    var archiving = !!archiveButton;
 
-    askConfirm(
-        'Delete product?',
-        'Delete "' + item.dataset.fullName + '"? This cannot be undone.',
-        'Delete'
-    ).then(function (confirmed) {
+    var confirmPromise = archiving
+        ? askConfirm(
+            'Archive product?',
+            'Archive "' + item.dataset.fullName + '"? It will be hidden from the customer menu. You can restore it anytime from Archived Products.',
+            'Archive'
+        )
+        : askConfirm(
+            'Restore product?',
+            'Restore "' + item.dataset.fullName + '"? It will show on the customer menu again, with the same availability it had before.',
+            'Restore',
+            'btn-primary'
+        );
+
+    confirmPromise.then(function (confirmed) {
         if (!confirmed) return;
 
-        sendToServer({ action: 'delete_product', product_id: item.dataset.id }).then(function (result) {
+        button.disabled = true;   // no double clicks while the request is running
+
+        sendToServer({
+            action: archiving ? 'archive_product' : 'restore_product',
+            product_id: item.dataset.id
+        }).then(function (result) {
             if (result.ok) {
                 location.reload();
             } else {
-                alert(result.message);
+                button.disabled = false;
+                alert(result.message || 'Could not save the change.');
             }
         });
     });

@@ -409,7 +409,10 @@ a:focus-visible {
 }
 
 /* Error message under each input */
-
+.error.warning {
+    color: var(--warning);
+    font-weight: 500;
+}
 .error {
     min-height: 1.15em;
 

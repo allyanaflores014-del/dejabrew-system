@@ -16,6 +16,7 @@ $passwordError = "";
 $success = "";
 // Seconds left in the lockout. It stays 0 if the user is not locked out. The JavaScript uses it for the countdown.
 $lockSeconds = 0;
+$passwordWarning = false;
 
 // Superglobal ($_GET): reads the "action" in the URL, like login.php?action=logout.
 // The ?? operator makes it "" if there is no action in the URL.
@@ -88,7 +89,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
           $lockSeconds = secondsLeft($email);
           $passwordError = "Too many failed attempts. Try again in " . $lockSeconds . " seconds.";
         } else {
-          $passwordError = "Incorrect email or password. " . attemptsLeft($email) . " attempt(s) left.";
+          $passwordError = "Incorrect email or password.";
+          if (attemptsLeft($email) === 1) {
+            // 2 wrong attempts so far: this is the first warning, before the final (3rd) attempt.
+            $passwordError .= " Warning: your next attempt is your final one. If it fails, your account will be locked for " . LOCKOUT_SECONDS . " seconds.";
+            $passwordWarning = true;
+          }
         }
       }
     }
@@ -157,7 +163,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
                 src="login_assets/eye.svg" alt="" width="20" height="20"></button>
           </div>
           <!-- Shows the password error or the attempt limit message -->
-          <p class="error" id="password-error" data-lock="<?php echo (int) $lockSeconds; ?>"><?php echo escape($passwordError); ?></p>
+          <p class="error" id="password-error" data-lock="<?php echo (int) $lockSeconds; ?>">
+            <?php echo escape($passwordError); ?>
+          </p>
         </div>
         <button class="submit" type="submit" name="submit" id="submit-btn">Sign In</button>
       </form>

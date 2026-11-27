@@ -1,6 +1,7 @@
 <?php
 // Staff Side - Menu Management (data comes from the database)
 require_once __DIR__ . '/includes/functions.php';   // escape() + session
+$includeArchivedProducts = true;                    // staff must also get the archived products
 require_once __DIR__ . '/includes/products.php';    // $products and $categories
 
 requireRole('staff');
@@ -13,7 +14,18 @@ $categoryLabels = [
     'frappe' => 'Frappe',
 ];
 
-// Token that every save/delete request must send back (blocks fake requests)
+// How many products are active / archived (shown on the two tabs)
+$activeCount = 0;
+$archivedCount = 0;
+foreach ($products as $product) {
+    if ($product['archived']) {
+        $archivedCount++;
+    } else {
+        $activeCount++;
+    }
+}
+
+// Token that every save/archive/restore request must send back (blocks fake requests)
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
@@ -68,6 +80,18 @@ if (empty($_SESSION['csrf'])) {
                                 <label for="menu-search" class="visually-hidden">Search products</label>
                                 <input type="search" id="menu-search" placeholder="Search Products">
                             </div>
+
+                            <!-- Two views of the same list (js/staff-menu.js shows / hides the rows) -->
+                            <div class="menu-tabs" role="tablist" aria-label="Product view">
+                                <button type="button" class="menu-tab is-active" role="tab" aria-selected="true"
+                                    data-view="active">
+                                    Active Products <span class="tab-count" id="count-active"><?= $activeCount ?></span>
+                                </button>
+                                <button type="button" class="menu-tab" role="tab" aria-selected="false"
+                                    data-view="archived">
+                                    Archived Products <span class="tab-count" id="count-archived"><?= $archivedCount ?></span>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="menu-table-head">
@@ -81,6 +105,8 @@ if (empty($_SESSION['csrf'])) {
                             <?php foreach ($products as $product): ?>
                                 <?php $id = (int) $product['id']; ?>
                                 <div class="menu-item" data-id="<?= $id ?>"
+                                    data-archived="<?= $product['archived'] ? 'true' : 'false' ?>"
+                                    <?= $product['archived'] ? 'hidden' : '' ?>
                                     data-category="<?= escape($product['category']) ?>"
                                     data-name="<?= escape(strtolower($product['full_name'])) ?>"
                                     data-full-name="<?= escape($product['full_name']) ?>"
@@ -99,7 +125,7 @@ if (empty($_SESSION['csrf'])) {
                                         <span class="cell-price">P<?= (int) $product['price'] ?></span>
                                         <span class="cell-avail">
                                             <span
-                                                class="status-text"><?= $product['available'] ? 'Available' : 'Not Available' ?></span>
+                                                class="status-text"><?= $product['archived'] ? 'Archived' : ($product['available'] ? 'Available' : 'Not Available') ?></span>
                                             <span class="status-dot"></span>
                                             <svg class="row-menu-icon" width="16" height="16" viewBox="0 0 24 24"
                                                 fill="currentColor" aria-hidden="true">
@@ -115,18 +141,23 @@ if (empty($_SESSION['csrf'])) {
                                         <p class="detail-desc"><?= escape($product['description']) ?></p>
 
                                         <div class="detail-actions">
-                                            <button type="button" class="btn-pill btn-availability">
-                                                <?= $product['available'] ? 'Mark as Not Available' : 'Mark as Available' ?>
-                                            </button>
-                                            <button type="button" class="btn-pill btn-edit">Edit</button>
-                                            <button type="button" class="btn-pill btn-delete">Delete</button>
+                                            <?php if ($product['archived']): ?>
+                                                <!-- Archived: only Restore. is_available is not changed by restoring. -->
+                                                <button type="button" class="btn-pill btn-restore">Restore</button>
+                                            <?php else: ?>
+                                                <button type="button" class="btn-pill btn-availability">
+                                                    <?= $product['available'] ? 'Mark as Not Available' : 'Mark as Available' ?>
+                                                </button>
+                                                <button type="button" class="btn-pill btn-edit">Edit</button>
+                                                <button type="button" class="btn-pill btn-archive">Archive</button>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>
 
-                        <p class="menu-empty" id="menu-empty" <?= count($products) > 0 ? 'hidden' : '' ?>>No products
+                        <p class="menu-empty" id="menu-empty" <?= $activeCount > 0 ? 'hidden' : '' ?>>No products
                             found.</p>
                     </div>
 
@@ -251,7 +282,7 @@ if (empty($_SESSION['csrf'])) {
             <p id="confirm-message" class="confirm-message"></p>
             <div class="dialog-buttons">
                 <button type="submit" value="cancel" class="btn-secondary">Cancel</button>
-                <button type="submit" value="ok" class="btn-danger" id="confirm-ok">Delete</button>
+                <button type="submit" value="ok" class="btn-danger" id="confirm-ok">Confirm</button>
             </div>
         </form>
     </dialog>

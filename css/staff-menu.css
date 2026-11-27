@@ -77,6 +77,50 @@
 
 .menu-search { max-width: 300px; }
 
+/* Active / Archived tabs */
+.menu-tabs {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.menu-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-dark);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.menu-tab:hover { border-color: var(--caramel); }
+
+.menu-tab.is-active {
+    background-color: var(--caramel);
+    border-color: var(--caramel);
+    color: var(--white);
+}
+
+.tab-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.08);
+    font-size: 0.66rem;
+    line-height: 18px;
+    text-align: center;
+}
+
+.menu-tab.is-active .tab-count { background-color: rgba(255, 255, 255, 0.25); }
+
 .menu-search input {
     width: 100%;
     padding: 9px 16px 9px 40px;
@@ -188,6 +232,13 @@
 
 .menu-item[data-available="false"] .status-dot { background-color: var(--dot-off); }
 
+/* Archived products: grey dot, muted row (this comes after the rule above so it wins) */
+.menu-item[data-archived="true"] .status-dot { background-color: var(--text-light); }
+.menu-item[data-archived="true"] .cell-product,
+.menu-item[data-archived="true"] .cell-category,
+.menu-item[data-archived="true"] .cell-price { opacity: 0.65; }
+.menu-item[data-archived="true"] .status-text { font-weight: 600; color: var(--text-light); }
+
 .row-chevron {
     margin-left: 10px;
     transition: transform 0.2s;
@@ -260,15 +311,25 @@
     color: var(--white);
 }
 
-.btn-pill.btn-delete {
+.btn-pill.btn-archive {
     border-color: #e8421f;
     color: #e8421f;
 }
 
-.btn-pill.btn-delete:hover {
+.btn-pill.btn-archive:hover {
     background-color: #e8421f;
     color: var(--white);
 }
+
+/* Restore (archived products): green, like the availability button */
+.btn-pill.btn-restore {
+    padding: 5px 24px;
+    border-color: #3a8a2e;
+    background-color: #3a8a2e;
+    color: var(--white);
+}
+
+.btn-pill.btn-restore:hover { background-color: #2f7425; border-color: #2f7425; }
 
 /* Availability button: green when the product is Not Available (action = make it available) */
 .btn-availability {

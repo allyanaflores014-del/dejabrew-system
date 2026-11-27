@@ -1,6 +1,5 @@
-
 <?php
-// Staff Menu Management - handles every save/delete request (returns JSON).
+// Staff Menu Management - handles every save/archive/restore request (returns JSON).
 require_once __DIR__ . '/includes/functions.php';   // session + getRole()
 require_once __DIR__ . '/includes/db.php';
 
@@ -170,25 +169,27 @@ try {
             respond(true, 'Product updated.');
             break;
 
-        // --- Delete a product ---
-        case 'delete_product':
+        // --- Archive / restore a product ---
+        // Only is_archived changes. The row, the image and is_available are never touched.
+        case 'archive_product':
+        case 'restore_product':
             $id = (int) ($_POST['product_id'] ?? 0);
+            $archived = $action === 'archive_product' ? 1 : 0;
 
             if ($id <= 0) {
                 respond(false, 'Invalid product.');
             }
 
-            $stmt = $pdo->prepare('SELECT image FROM products WHERE product_id = ?');
+            // Check with SELECT because UPDATE reports 0 changed rows when the value is already the same.
+            $stmt = $pdo->prepare('SELECT 1 FROM products WHERE product_id = ?');
             $stmt->execute([$id]);
-            $old = $stmt->fetch(PDO::FETCH_ASSOC);
-            if (!$old) {
+            if ($stmt->fetchColumn() === false) {
                 respond(false, 'That product no longer exists.');
             }
 
-            $stmt = $pdo->prepare('DELETE FROM products WHERE product_id = ?');
-            $stmt->execute([$id]);
-            deleteImageFile($old['image']);
-            respond(true, 'Product deleted.');
+            $stmt = $pdo->prepare('UPDATE products SET is_archived = ? WHERE product_id = ?');
+            $stmt->execute([$archived, $id]);
+            respond(true, $archived ? 'Product archived successfully.' : 'Product restored successfully.');
             break;
 
         // --- Categories ---

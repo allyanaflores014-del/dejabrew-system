@@ -39,8 +39,8 @@
                 </li>
                 <li class="account-menu">
                     <?php if (isLoggedIn() && getRole() === 'customer'): ?>
-                        <button type="button" class="account-trigger" id="account-trigger"
-                            aria-expanded="false" aria-controls="account-dropdown">
+                        <button type="button" class="account-trigger" id="account-trigger" aria-expanded="false"
+                            aria-controls="account-dropdown">
                             <span class="account-trigger__icon" aria-hidden="true">
                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -57,9 +57,6 @@
                         <div class="account-dropdown" id="account-dropdown" hidden>
                             <a href="profile.php">
                                 <span aria-hidden="true">♙</span> My Profile
-                            </a>
-                            <a href="receipt.php">
-                                <span aria-hidden="true">▤</span> My Orders
                             </a>
                             <a href="logout.php" class="account-dropdown__logout">
                                 <span aria-hidden="true">↪</span> Logout

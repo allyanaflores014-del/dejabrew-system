@@ -58,21 +58,13 @@ $barBreakpoint = ($currentPage === 'staff-menu.php') ? 820 : 900;
 
         <!-- The dropdown is placed after the button so the Tab key goes from the button into the menu. -->
         <div class="staff-logout-pop" id="staff-logout-pop" role="menu" aria-labelledby="staff-account-btn" hidden>
-            <a href="staff-profile.php" class="staff-menu-item" role="menuitem"<?= $currentPage === 'staff-profile.php' ? ' aria-current="page"' : '' ?>>
+            <a href="staff-profile.php" class="staff-menu-item" role="menuitem" <?= $currentPage === 'staff-profile.php' ? ' aria-current="page"' : '' ?>>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                 </svg>
                 My Profile
-            </a>
-            <a href="staff-profile.php#change-password" class="staff-menu-item" role="menuitem">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                Change Password
             </a>
             <a href="logout.php" class="staff-menu-item staff-menu-item-logout" role="menuitem">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -198,7 +190,9 @@ $barBreakpoint = ($currentPage === 'staff-menu.php') ? 820 : 900;
     }
 
     /* When the sidebar becomes a top bar, the dropdown opens downward under the account icon */
-    @media (max-width: <?= (int) $barBreakpoint ?>px) {
+    @media (max-width:
+        <?= (int) $barBreakpoint ?>
+        px) {
         .staff-logout-pop {
             top: calc(100% + 8px);
             bottom: auto;
