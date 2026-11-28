@@ -1,3 +1,4 @@
+
 <?php
 // config.php
 // Settings for the login and sign-up system. This is loaded by includes/functions.php,
@@ -8,7 +9,8 @@
 // The session keeps the logged-in user and other temporary session data.
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
-}
+} // this checks if a session has already been started
+
 
 // Timezone is set to Manila so the date and time of the orders is correct.
 date_default_timezone_set('Asia/Manila');
@@ -22,6 +24,6 @@ define('LOCKOUT_SECONDS', 30);   // seconds the user has to wait when locked out
 // Database (XAMPP defaults: user "root", no password)
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
-define('DB_PORT', 3308);
+define('DB_PORT', 3306);
 define('DB_PASS', '');
 define('DB_NAME', 'dejabrew');

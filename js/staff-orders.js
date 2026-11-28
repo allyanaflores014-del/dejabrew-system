@@ -73,7 +73,7 @@ const main = document.querySelector('.staff-main');
 const detailPanel = document.getElementById('order-detail');
 
 
-// ========== 4. FILTER AND SEARCH (NEW) ==========
+// ========== 4. FILTER AND SEARCH ==========
 let activeStatus = 'all';   // all | pending | preparing | completed | cancelled
 let searchText = '';        // whatever the staff typed in the search box
 
@@ -115,7 +115,7 @@ const ordersList = document.getElementById('orders-list');
 const noOrders = document.getElementById('no-orders');
 
 function renderOrders() {
-    // NEW: keep only the orders that pass the filter and the search
+    // Keep only the orders that pass the filter and the search
     const orders = getOrders().filter(matchesFilters);
 
     // Newest order on top
@@ -204,6 +204,20 @@ function showDetail(order) {
     document.getElementById('detail-notes').textContent =
         order.note ? order.note : 'No special instructions.';
 
+    // Cancellation reason (only shown for cancelled orders)
+    const cancelSection = document.getElementById('detail-cancel-section');
+    if (order.status === 'cancelled') {
+        document.getElementById('detail-cancel-reason').textContent =
+            order.cancellationReason ? order.cancellationReason : 'No reason given.';
+        document.getElementById('detail-cancel-meta').textContent =
+            order.cancelledAt
+                ? 'Cancelled on ' + formatDate(order.cancelledAt) + ' · ' + formatTime(order.cancelledAt)
+                : '';
+        cancelSection.hidden = false;
+    } else {
+        cancelSection.hidden = true;
+    }
+
     // Buttons depend on the status:
     //   pending   -> "Start Preparing"      + Cancel
     //   preparing -> "Mark as Completed"    + Cancel
@@ -277,8 +291,9 @@ function setStatusButtonsDisabled(disabled) {
     document.getElementById('cancel-btn').disabled = disabled;
 }
 
-// Save a new status in MySQL, then read the orders again and redraw the list and the panel
-function updateOrderStatus(id, newStatus) {
+// Save a new status in MySQL, then read the orders again and redraw the list and the panel.
+// "reason" is only used when the new status is "cancelled".
+function updateOrderStatus(id, newStatus, reason) {
     if (statusRequestRunning) return;
     statusRequestRunning = true;
     setStatusButtonsDisabled(true);
@@ -287,6 +302,7 @@ function updateOrderStatus(id, newStatus) {
     form.append('action', 'order_status');
     form.append('order_id', id);
     form.append('status', newStatus);
+    if (reason) form.append('reason', reason);
 
     let saved = false;
 
@@ -334,18 +350,72 @@ document.getElementById('status-btn').addEventListener('click', function () {
     }
 });
 
-// "Cancel Order" button: ask first, because this cannot be undone
+
+// ========== 8B. CANCEL ORDER (with a reason) ==========
+const cancelModal = document.getElementById('cancel-modal');
+const cancelReasonSelect = document.getElementById('cancel-reason');
+const cancelOther = document.getElementById('cancel-other');
+const cancelError = document.getElementById('cancel-error');
+
+function openCancelModal() {
+    document.getElementById('cancel-order-id').textContent = '#' + selectedOrderId;
+    cancelReasonSelect.value = '';
+    cancelOther.value = '';
+    cancelOther.hidden = true;
+    cancelError.hidden = true;
+    cancelModal.hidden = false;
+}
+
+function closeCancelModal() {
+    cancelModal.hidden = true;
+}
+
+// The textbox only appears when "Other" is picked
+cancelReasonSelect.addEventListener('change', function () {
+    cancelOther.hidden = cancelReasonSelect.value !== 'Other';
+    cancelError.hidden = true;
+});
+
+// "Cancel Order" button opens the modal first. Nothing is cancelled yet.
 document.getElementById('cancel-btn').addEventListener('click', function () {
     if (selectedOrderId === null) return;
+    openCancelModal();
+});
 
-    const sure = confirm('Cancel order #' + selectedOrderId + '? This cannot be undone.');
-    if (!sure) return;
+// "Go back" closes the modal and nothing is cancelled
+document.getElementById('cancel-back').addEventListener('click', closeCancelModal);
 
-    updateOrderStatus(selectedOrderId, 'cancelled');
+// Clicking the dark area outside the box also closes the modal
+cancelModal.addEventListener('click', function (event) {
+    if (event.target === cancelModal) closeCancelModal();
+});
+
+// "Confirm cancel" checks the reason, then saves the cancellation
+document.getElementById('cancel-confirm').addEventListener('click', function () {
+    let reason = cancelReasonSelect.value;
+
+    if (reason === '') {
+        cancelError.textContent = 'Please select a reason.';
+        cancelError.hidden = false;
+        return;
+    }
+
+    if (reason === 'Other') {
+        reason = cancelOther.value.trim();
+        if (reason === '') {
+            cancelError.textContent = 'Please type the reason.';
+            cancelError.hidden = false;
+            return;
+        }
+    }
+
+    const orderId = selectedOrderId;
+    closeCancelModal();
+    updateOrderStatus(orderId, 'cancelled', reason);
 });
 
 
-// ========== 9. FILTER BUTTONS AND SEARCH BOX (NEW) ==========
+// ========== 9. FILTER BUTTONS AND SEARCH BOX ==========
 
 // Redraw the list. If the open order is no longer in the list, close its panel.
 function refreshList() {
@@ -388,12 +458,18 @@ if (closeButton) {
     closeButton.addEventListener('click', closeDetail);
 }
 
-// Pressing Esc also closes the panel
+// Pressing Esc closes the cancel modal first. If it is not open, it closes the panel.
 document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && selectedOrderId !== null) {
+    if (event.key !== 'Escape') return;
+
+    if (!cancelModal.hidden) {
+        closeCancelModal();
+    } else if (selectedOrderId !== null) {
         closeDetail();
     }
 });
+
+
 // ========== 10. LOADING THE ORDERS FROM MYSQL ==========
 const NO_ORDERS_TEXT = noOrders.textContent;   // "No orders found."
 let lastOrdersSignature = '';                  // the last answer from MySQL that was drawn

@@ -149,6 +149,14 @@ requireRole('staff');
                         <p id="detail-notes">No special instructions.</p>
                     </div>
 
+                    <div id="detail-cancel-section" hidden>
+                        <h3 class="detail-heading">Cancellation Reason</h3>
+                        <div class="detail-box">
+                            <p class="box-title" id="detail-cancel-reason"></p>
+                            <p class="box-sub" id="detail-cancel-meta"></p>
+                        </div>
+                    </div>
+
                     <div class="detail-actions">
                         <button type="button" class="btn-status" id="status-btn">Start Preparing</button>
                         <button type="button" class="btn-cancel" id="cancel-btn">Cancel Order</button>
@@ -158,6 +166,33 @@ requireRole('staff');
             </aside>
 
         </main>
+    </div>
+
+    <!-- Cancel Order Modal -->
+    <div class="modal-overlay" id="cancel-modal" hidden>
+        <div class="modal-box">
+            <h3>Cancel Order</h3>
+            <p class="modal-sub">Order <span id="cancel-order-id"></span></p>
+
+            <label for="cancel-reason">Reason for cancellation</label>
+            <select id="cancel-reason">
+                <option value="">Select a reason</option>
+                <option value="Item out of stock">Item out of stock</option>
+                <option value="Shop is closing soon">Shop is closing soon</option>
+                <option value="Unable to prepare order">Unable to prepare order</option>
+                <option value="Customer request">Customer request</option>
+                <option value="Other">Other</option>
+            </select>
+
+            <textarea id="cancel-other" maxlength="255" placeholder="Please specify the reason" hidden></textarea>
+
+            <p class="modal-error" id="cancel-error" hidden>Please select a reason.</p>
+
+            <div class="modal-actions">
+                <button type="button" id="cancel-back">Go back</button>
+                <button type="button" id="cancel-confirm">Confirm cancel</button>
+            </div>
+        </div>
     </div>
 
     <script src="js/orders-data.js"></script>

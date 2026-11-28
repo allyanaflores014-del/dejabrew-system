@@ -708,3 +708,87 @@ a {
         border-radius: 0;
     }
 }
+/* ===== Cancel Order Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-overlay[hidden] { display: none; }
+
+.modal-box {
+  background: #fff;
+  width: 90%;
+  max-width: 400px;
+  padding: 24px;
+  border-radius: 12px;
+}
+.modal-box label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 500;
+}
+.modal-sub { color: #777; margin-top: 4px; }
+.modal-box select,
+.modal-box textarea {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.modal-box textarea { min-height: 80px; resize: vertical; }
+.modal-error { color: #c0392b; font-size: 14px; margin-top: 8px; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+/* ===== Cancel modal buttons ===== */
+.modal-box h3 {
+  font-family: 'Playfair Display', serif;
+  margin: 0;
+}
+.modal-box select,
+.modal-box textarea {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+}
+
+.modal-actions button {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, opacity 0.2s;
+}
+
+/* Go back */
+#cancel-back {
+  background: transparent;
+  color: #2b1810;
+  border: 1.5px solid #cfc3bb;
+}
+#cancel-back:hover {
+  background: #f1ebe7;
+}
+
+/* Confirm cancel */
+#cancel-confirm {
+  background: #c0392b;
+  color: #fff;
+  border: 1.5px solid #c0392b;
+}
+#cancel-confirm:hover {
+  background: #a5301f;
+  border-color: #a5301f;
+}

@@ -195,6 +195,16 @@
     return pickup ? "Pickup \u2022 " + pickup : "Pickup";
   }
 
+  // True when the order is cancelled
+  function isCancelled(order) {
+    return getStatusInfo(order.status).cls === "cancelled";
+  }
+
+  // The reason the staff gave. Older cancelled orders may not have one.
+  function getCancelReason(order) {
+    return order.cancellationReason ? order.cancellationReason : "No reason given.";
+  }
+
   // ---------- finding an order ----------
 
   function findOrder(orderId) {
@@ -327,6 +337,11 @@
       '<p class="mo-receipt__when">Payment &bull; ' +
       escapeHtml(order.paymentMethod || "") +
       "</p>" +
+      (isCancelled(order)
+        ? '<p class="mo-receipt__cancel">Cancellation reason &bull; ' +
+          escapeHtml(getCancelReason(order)) +
+          "</p>"
+        : "") +
       "</div>" +
       '<div class="mo-receipt__section">' +
       '<h3 class="mo-receipt__heading">ITEMS</h3>' +
@@ -377,6 +392,9 @@
     );
     lines.push("Type: " + getTypeText(order));
     lines.push("Status: " + getStatusInfo(order.status).label);
+    if (isCancelled(order)) {
+      lines.push("Cancellation reason: " + getCancelReason(order));
+    }
     if (order.customerName) {
       lines.push("Customer: " + order.customerName);
     }
@@ -488,7 +506,7 @@
       ? String(findOrder(wanted).id)
       : String(orders[0].id);
 
-        list.innerHTML = orders.map(buildCard).join("");
+    list.innerHTML = orders.map(buildCard).join("");
     receiptBox.innerHTML = orders.map(buildReceipt).join("");
 
     // Binura ng innerHTML ang mga tuldok, kaya ibalik

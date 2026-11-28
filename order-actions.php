@@ -140,6 +140,9 @@ function formatOrder($row, $items)
         'subtotal' => (float) $row['subtotal'],
         'discount' => (float) $row['discount'],
         'total' => (float) $row['total_amount'],
+        // Only filled for cancelled orders (null for every other order).
+        'cancellationReason' => $row['cancellation_reason'] ?? null,
+        'cancelledAt' => !empty($row['cancelled_at']) ? date('c', strtotime($row['cancelled_at'])) : null,
         'items' => $items
     ];
 }
@@ -342,6 +345,7 @@ if ($action === 'orders_list' && $role === 'staff') {
     $statement = $pdo->prepare(
         'SELECT o.order_id, o.order_date, o.pickup_time, o.payment_method, o.order_note,
                 o.subtotal, o.discount, o.total_amount, o.order_status,
+                o.cancellation_reason, o.cancelled_at,
                 u.username, u.email
          FROM orders o JOIN users u ON u.user_id = o.user_id
          ORDER BY o.order_date DESC, o.order_id DESC'
@@ -363,7 +367,8 @@ if ($action === 'orders_list' && $role === 'staff') {
 // Customer: only the orders of the logged-in customer. The user id comes from the session.
 if ($action === 'customer_orders' && $role === 'customer') {
     $statement = $pdo->prepare(
-        'SELECT order_id, order_date, pickup_time, payment_method, order_note, subtotal, discount, total_amount, order_status
+        'SELECT order_id, order_date, pickup_time, payment_method, order_note, subtotal, discount, total_amount, order_status,
+                cancellation_reason, cancelled_at
          FROM orders WHERE user_id = ? ORDER BY order_date DESC, order_id DESC'
     );
     $statement->execute([$userId]);
@@ -383,6 +388,19 @@ if ($action === 'order_status' && $role === 'staff') {
 
     if ($orderId < 1 || !in_array($newStatus, ['preparing', 'completed', 'cancelled'], true)) {
         sendResult(false, [], 'Invalid order status.');
+    }
+
+    // A cancellation must have a reason. It is checked here again, because the browser is not trusted.
+    // orders.cancellation_reason is VARCHAR(255), so a longer reason would make the database refuse the update.
+    $reason = null;
+    if ($newStatus === 'cancelled') {
+        $reason = trim((string) ($_POST['reason'] ?? ''));
+        if ($reason === '') {
+            sendResult(false, [], 'Please give a reason for cancelling this order.');
+        }
+        if (mb_strlen($reason) > 255) {
+            sendResult(false, [], 'The cancellation reason must be 255 characters or less.');
+        }
     }
 
     try {
@@ -415,14 +433,33 @@ if ($action === 'order_status' && $role === 'staff') {
             sendResult(false, [], 'This order cannot be changed to that status.');
         }
 
-        $statement = $pdo->prepare('UPDATE orders SET order_status = ? WHERE order_id = ?');
-        $statement->execute([$newStatus, $orderId]);
+        if ($newStatus === 'cancelled') {
+            // Save the status together with who cancelled, when, and why.
+            $statement = $pdo->prepare(
+                'UPDATE orders
+                 SET order_status = ?, cancellation_reason = ?, cancelled_by = ?, cancelled_at = NOW()
+                 WHERE order_id = ?'
+            );
+            $statement->execute([$newStatus, $reason, $userId, $orderId]);
+        } else {
+            $statement = $pdo->prepare('UPDATE orders SET order_status = ? WHERE order_id = ?');
+            $statement->execute([$newStatus, $orderId]);
+        }
 
         $statement = $pdo->prepare(
             'INSERT INTO order_status_history (order_id, staff_id, previous_status, new_status)
              VALUES (?, ?, ?, ?)'
         );
         $statement->execute([$orderId, $userId, $oldStatus, $newStatus]);
+
+        // The message the customer sees. For a cancellation it includes the reason.
+        if ($newStatus === 'cancelled') {
+            $message = 'Your order #' . $orderId . ' was cancelled. Reason: ' . $reason;
+            // notifications.message is VARCHAR(255), so a long reason is shortened here.
+            $message = mb_substr($message, 0, 255);
+        } else {
+            $message = 'Your order #' . $orderId . ' is now ' . $newStatus . '.';
+        }
 
         $statement = $pdo->prepare(
             'INSERT INTO notifications (user_id, order_id, type, message)
@@ -432,7 +469,7 @@ if ($action === 'order_status' && $role === 'staff') {
             $order['user_id'],
             $orderId,
             'order_status',
-            'Your order #' . $orderId . ' is now ' . $newStatus . '.'
+            $message
         ]);
 
         $pdo->commit();

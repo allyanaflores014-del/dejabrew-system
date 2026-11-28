@@ -1021,3 +1021,9 @@ button.mo-none__btn {
   background: #a8764c;
   box-shadow: 0 0 0 3px #ffffff;
 }
+
+.mo-receipt__cancel {
+  color: #c0392b;
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
