@@ -14,6 +14,7 @@ requireRole('customer');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf" content="<?= escape(csrfToken()) ?>">
     <title>DejaBrew | Cart</title>
 
     <link rel="icon" type="image/png" href="assets/db-logo.png">
@@ -56,15 +57,15 @@ requireRole('customer');
             <aside class="order-summary">
                 <h2>Order Summary</h2>
 
-               <label for="pickup-time">Pickup Time:</label>
-               <select id="pickup-time"></select>
+                <label for="pickup-time">Pickup Time:</label>
+                <select id="pickup-time"></select>
 
                 <label for="payment-method-display">Payment Method:</label>
                 <input type="text" id="payment-method-display" value="Cash (pay upon pickup)" readonly>
                 <input type="hidden" id="payment-method" value="cash">
 
                 <label for="barista-note">Note to Barista:</label>
-                <textarea id="barista-note" rows="3" placeholder="e.g. Less ice"></textarea>
+                <textarea id="barista-note" rows="3" maxlength="255" placeholder="e.g. Less ice"></textarea>
 
                 <div class="summary-row">
                     <span>Subtotal <span id="item-count"></span></span>

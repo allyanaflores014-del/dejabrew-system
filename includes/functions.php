@@ -8,7 +8,8 @@
 require_once __DIR__ . '/db.php';
 
 // Replaces the special characters in the text so user input can't break the HTML.
-function escape($text) {
+function escape($text)
+{
     $text = str_replace("&", "&amp;", $text);
     $text = str_replace("<", "&lt;", $text);
     $text = str_replace(">", "&gt;", $text);
@@ -17,7 +18,8 @@ function escape($text) {
 }
 
 // Username must not be empty, must be 3 to 20 characters, and has no spaces.
-function validateUsername($username) {
+function validateUsername($username)
+{
     if (strlen($username) === 0) {
         return "Please enter a username.";
     } elseif (strlen($username) < 3 || strlen($username) > 20) {
@@ -30,7 +32,8 @@ function validateUsername($username) {
 }
 
 // Checks the email format by hand: one "@", something before it, and a domain with a dot.
-function validateEmail($email) {
+function validateEmail($email)
+{
     if (strlen($email) === 0) {
         return "Please enter your email.";
     }
@@ -39,9 +42,11 @@ function validateEmail($email) {
         return "Email must look like name@example.com.";
     } elseif (strpos($email, " ") !== false) {
         return "Email cannot contain spaces.";
-    } elseif (strpos($parts[1], ".") === false
+    } elseif (
+        strpos($parts[1], ".") === false
         || substr($parts[1], 0, 1) === "."
-        || substr($parts[1], -1) === ".") {
+        || substr($parts[1], -1) === "."
+    ) {
         return "Email needs a valid domain, like example.com.";
     } else {
         return "";
@@ -49,7 +54,8 @@ function validateEmail($email) {
 }
 
 // Password must not be empty and must have at least 8 characters.
-function validatePassword($password) {
+function validatePassword($password)
+{
     if (strlen($password) === 0) {
         return "Please enter a password.";
     } elseif (strlen($password) < 8) {
@@ -60,7 +66,8 @@ function validatePassword($password) {
 }
 
 // Checks that the confirm password is not empty and is the same as the password.
-function validateConfirm($password, $confirm) {
+function validateConfirm($password, $confirm)
+{
     if (strlen($confirm) === 0) {
         return "Please confirm your password.";
     } elseif ($password !== $confirm) {
@@ -78,7 +85,8 @@ function validateConfirm($password, $confirm) {
 
 // Finds an account using the email. The staff and the customers are both in the users table.
 // Returns the account array, or null if there is no match.
-function findAccount($email) {
+function findAccount($email)
+{
     /** @var PDO $pdo */
     global $pdo;
     $email = strtolower($email);
@@ -93,7 +101,8 @@ function findAccount($email) {
 
 // Saves a new customer account. The password is hashed so it is not saved as plain text.
 // Returns true if the account was saved, false if it could not be saved.
-function registerAccount($username, $email, $password) {
+function registerAccount($username, $email, $password)
+{
     /** @var PDO $pdo */
     global $pdo;
     try {
@@ -112,20 +121,22 @@ function registerAccount($username, $email, $password) {
 
 // Logs the user in by saving their user id, username, email, and role in the session.
 // session_regenerate_id() gives a new session id after login for safety.
-function loginUser($account) {
+function loginUser($account)
+{
     session_regenerate_id(true);
     $_SESSION['user'] = [
-        'user_id'  => $account['user_id'],
+        'user_id' => $account['user_id'],
         'username' => $account['username'],
-        'email'    => $account['email'],
-        'role'     => $account['role'] ?? 'customer'
+        'email' => $account['email'],
+        'role' => $account['role'] ?? 'customer'
     ];
 }
 
 // Gives the password a score, then returns Weak, Medium, or Strong.
 // One point each for: 8+ characters, 12+ characters, has a number,
 // has lowercase and uppercase, and has a special character.
-function getPasswordStrength($password) {
+function getPasswordStrength($password)
+{
     $score = 0;
     if (strlen($password) >= 8) {
         $score++;
@@ -160,7 +171,8 @@ function getPasswordStrength($password) {
 // ---------------------------------------------------------
 
 // Returns a greeting based on the current hour (morning, afternoon, or evening).
-function getGreeting() {
+function getGreeting()
+{
     $hour = (int) date("G");   // hour in 24-hour format, 0 to 23
     if ($hour < 12) {
         return "Good morning";
@@ -173,7 +185,8 @@ function getGreeting() {
 
 // Saves every login try in the login_attempts table, even if the email does not exist.
 // $success is true for a correct login and false for a wrong one.
-function recordAttempt($email, $success) {
+function recordAttempt($email, $success)
+{
     /** @var PDO $pdo */
     global $pdo;
     $stmt = $pdo->prepare(
@@ -189,7 +202,8 @@ function recordAttempt($email, $success) {
 
 // Counts the wrong attempts after the last successful login of this email.
 // Also gives the time of the last wrong attempt. Returns an array with "total" and "last_try".
-function getFailures($email) {
+function getFailures($email)
+{
     /** @var PDO $pdo */
     global $pdo;
     $email = strtolower($email);
@@ -207,7 +221,8 @@ function getFailures($email) {
 
 // Returns true if the user is still locked out because of too many wrong attempts.
 // Every 3rd wrong attempt starts a lockout. After the waiting time, the user gets 3 new tries.
-function isLockedOut($email) {
+function isLockedOut($email)
+{
     $failures = getFailures($email);
 
     // total % MAX_ATTEMPTS is 0 on the 3rd, 6th, 9th... wrong attempt (the ones that start a lockout).
@@ -219,7 +234,8 @@ function isLockedOut($email) {
 }
 
 // Returns how many seconds are left before the user can try again.
-function secondsLeft($email) {
+function secondsLeft($email)
+{
     $failures = getFailures($email);
     if ($failures['last_try'] === null) {
         return 0;
@@ -228,15 +244,39 @@ function secondsLeft($email) {
 }
 
 // Returns how many wrong attempts are left before the lockout.
-function attemptsLeft($email) {
+function attemptsLeft($email)
+{
     $failures = getFailures($email);
     return MAX_ATTEMPTS - ($failures['total'] % MAX_ATTEMPTS);
 }
 
 
 
+// ---------------------------------------------------------
+// CSRF protection
+// One random token per session. Pages print it (<meta name="csrf">) and the JavaScript sends it back with
+// every request that changes data. The PHP file that receives the request compares it with the session copy.
+// The staff pages use the same $_SESSION['csrf'] key.
+// ---------------------------------------------------------
+
+// Returns the CSRF token of this session. It is created the first time it is needed.
+function csrfToken()
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+// Returns true if the token sent by the browser matches the token of this session.
+function csrfTokenIsValid($token)
+{
+    return is_string($token) && !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
+}
+
 // Logs the user out by clearing the session data, deleting the session cookie, and destroying the session.
-function logoutUser() {
+function logoutUser()
+{
     $_SESSION = [];
     if (ini_get("session.use_cookies")) {
         $params = session_get_cookie_params();
@@ -246,19 +286,22 @@ function logoutUser() {
 }
 
 // Returns true if there is a user logged in.
-function isLoggedIn() {
+function isLoggedIn()
+{
     return isset($_SESSION['user']);
 }
 
 
 // Returns the role of the logged-in user: "staff" or "customer". If nobody is logged in, it returns "guest".
-function getRole() {
+function getRole()
+{
     return $_SESSION['user']['role'] ?? "guest";
 }
 
 // For protected pages: put this at the top of the page.
 // If the visitor's role is not the one needed, they are sent back to login.php.
-function requireRole($role) {
+function requireRole($role)
+{
     if (getRole() !== $role) {
         header("Location: login.php");
         exit;
@@ -266,7 +309,8 @@ function requireRole($role) {
 }
 
 // Returns which page the user goes to after logging in, depending on the role.
-function getHomePage($role) {
+function getHomePage($role)
+{
     switch ($role) {
         case "staff":
             return "staff-orders.php";   // staff goes to the staff page

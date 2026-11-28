@@ -219,7 +219,7 @@ document.addEventListener('click', function (event) {
  
 /* ---------- 4. Cart ---------- */
 /*
- * The cart itself lives in cart.js (saved in localStorage) so the cart page can read it.
+ * The cart itself is saved in MySQL (table cart_items). cart.js sends every change to order-actions.php.
  * Here we collect the choices from the card and call addToCart() from cart.js.
  *
  * Price rule: data-price on the card = SMALL price.

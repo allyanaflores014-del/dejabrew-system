@@ -14,11 +14,13 @@ requireRole('staff');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf" content="<?= escape(csrfToken()) ?>">
     <title>DejaBrew | Order Management</title>
-    <link rel="icon" type="image/png" hrsef="assets/db-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap"
+        rel="stylesheet">
     <link rel="icon" type="image/png" href="assets/db-logo.png">
     <link rel="stylesheet" href="css/staff-orders.css">
 </head>
@@ -36,7 +38,9 @@ requireRole('staff');
                 <div class="orders-heading">
                     <div>
                         <h1>Order Management</h1>
-                        <p class="orders-subtitle"><?php echo escape(getGreeting() . ", " . ucfirst($_SESSION['user']['username'])); ?>. View and manage incoming orders.</p>
+                        <p class="orders-subtitle">
+                            <?php echo escape(getGreeting() . ", " . ucfirst($_SESSION['user']['username'])); ?>. View
+                            and manage incoming orders.</p>
                     </div>
 
                     <div class="order-search">
@@ -83,7 +87,8 @@ requireRole('staff');
                     <p class="detail-date" id="detail-date">Oct 9, 2026 · 12:30 PM</p>
 
                     <div class="detail-customer">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10"></circle>
                             <circle cx="12" cy="10" r="3"></circle>
                             <path d="M6.2 18.5a7 7 0 0 1 11.6 0"></path>

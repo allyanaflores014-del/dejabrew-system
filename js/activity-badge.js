@@ -15,15 +15,19 @@
     var user = getUser();
     if (!user || user.role !== "customer") return;
 
-    fetch("order-actions.php?action=customer_orders")
-      .then(function (response) { return response.json(); })
+    // The order status always comes from MySQL. Only the "already seen" marks are kept in the browser.
+    requestJson("order-actions.php?action=customer_orders")
       .then(function (result) {
-        if (result.success && Array.isArray(result.data)) {
+        if (Array.isArray(result.data)) {
           customerOrders = result.data;
           refresh();
         }
       })
-      .catch(function (error) { console.error("Could not refresh activity:", error); });
+      .catch(function (error) {
+        // Signed out or session expired: stop asking. Any other error: keep the last known badge and try again later.
+        if (error.kind === "unauthorized") clearInterval(pollTimer);
+        console.error("Could not refresh activity:", error.message);
+      });
   }
 
   // Per-customer ang tala, para hindi maghalo kapag magkaibang account
@@ -34,14 +38,19 @@
 
   function getSeen() {
     try {
-      return JSON.parse(localStorage.getItem(seenKey())) || {};
+      var saved = JSON.parse(localStorage.getItem(seenKey()));
+      return saved && typeof saved === "object" ? saved : {};
     } catch (e) {
       return {};
     }
   }
 
   function saveSeen(seen) {
-    localStorage.setItem(seenKey(), JSON.stringify(seen));
+    try {
+      localStorage.setItem(seenKey(), JSON.stringify(seen));
+    } catch (e) {
+      // storage blocked: the badge still works, it is just not remembered
+    }
   }
 
   function normalize(status) {
@@ -101,5 +110,5 @@
     refresh();
   });
   window.addEventListener("focus", loadCustomerOrders);
-  setInterval(loadCustomerOrders, 10000);
+  var pollTimer = setInterval(loadCustomerOrders, 10000);
 })();

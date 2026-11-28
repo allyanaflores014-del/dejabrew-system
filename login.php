@@ -173,12 +173,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
     </section>
   </main>
   <?php if ($action === "logout"): ?>
-    <!-- Control structure (if): runs only after logging out. The cart is saved in the browser (localStorage),
-         so it is emptied here. This way the next person who logs in does not see the old cart. -->
+    <!-- Control structure (if): runs only after logging out. The cart and the orders are saved in MySQL, not in the
+         browser. The only thing js/cart.js keeps in localStorage is the pickup time and note typed before checkout,
+         so that is removed here. This way the next person who logs in does not see it. -->
     <script>
-      ["dejabrewCart", "dejabrewVoucher", "dejabrewOrderDetails"].forEach(function (key) {
-        localStorage.removeItem(key);
-      });
+      try {
+        localStorage.removeItem("dejabrewOrderDetails");
+      } catch (error) {
+        // storage is blocked: nothing was saved there
+      }
     </script>
   <?php endif; ?>
 

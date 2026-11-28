@@ -18,10 +18,6 @@ if (!is_string($requestedId)) {
 }
 $requestedId = trim($requestedId);
 
-// Superglobal ($_GET) and comparison operator (===): receipt.php?orders=none shows the "No orders yet" page, for testing.
-// The ternary operator (? :) gives "1" if it matches and "0" if not.
-$forceEmpty = (($_GET['orders'] ?? "") === "none") ? "1" : "0";
-
 // Superglobal ($_SERVER): gets the file name of this page (receipt.php).
 // It is used in the order links so they still work even if the file is renamed.
 $pageUrl = basename($_SERVER['PHP_SELF']);
@@ -32,11 +28,12 @@ $pageUrl = basename($_SERVER['PHP_SELF']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf" content="<?= escape(csrfToken()) ?>">
     <title>Receipt | DejaBrew</title>
     <link rel="icon" type="image/png" href="assets/db-logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link
+    <link
         href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="css/receipt.css">
@@ -52,9 +49,9 @@ $pageUrl = basename($_SERVER['PHP_SELF']);
          The PHP variables above are passed to the JavaScript using data- attributes.
          escape() makes the values safe to print in the HTML. -->
     <main class="mo-page mo-page--empty" id="mo-page" data-page-url="<?php echo escape($pageUrl); ?>"
-        data-initial-order="<?php echo escape($requestedId); ?>" data-force-empty="<?php echo $forceEmpty; ?>">
+        data-initial-order="<?php echo escape($requestedId); ?>">
 
-        <!-- No orders yet: looks the same as the empty cart page. It stays hidden until the JavaScript finds no orders. -->
+        <!-- No orders yet: looks the same as the empty cart page. It stays hidden until MySQL answers with an empty order list. -->
         <section class="mo-none" id="mo-none" aria-labelledby="mo-none-title" hidden>
             <img class="mo-none__icon" src="assets/dblogo.png" alt="DejaBrew logo" width="112" height="112">
 
@@ -64,6 +61,17 @@ $pageUrl = basename($_SERVER['PHP_SELF']);
                 Go find your favorite drink!
             </p>
             <a class="mo-none__btn" href="index.php#menu">Explore Menu &rarr;</a>
+        </section>
+
+        <!-- Error: MySQL could not be reached, the answer was not valid, or the session expired.
+             This is NOT the same as "No orders yet", so it has its own message. receipt.js fills it in. -->
+        <section class="mo-none mo-error" id="mo-error" role="alert" aria-labelledby="mo-error-title" hidden>
+            <img class="mo-none__icon" src="assets/dblogo.png" alt="DejaBrew logo" width="112" height="112">
+
+            <h1 class="mo-none__title" id="mo-error-title">We couldn't load your orders</h1>
+            <p class="mo-none__text" id="mo-error-text">Something went wrong. Please try again.</p>
+            <button type="button" class="mo-none__btn" id="mo-retry">Try again</button>
+            <a class="mo-none__btn" id="mo-signin" href="login.php" hidden>Sign in again</a>
         </section>
 
         <!-- Background drinks, just for design. The size and position are in css/receipt.css (.mo-drinks) -->

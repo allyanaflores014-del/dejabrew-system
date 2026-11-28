@@ -836,6 +836,17 @@
   outline-offset: 3px;
 }
 
+/* The "Try again" button of the error state is a <button>, not a link */
+button.mo-none__btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.mo-none__btn[hidden] {
+  display: none;
+}
+
 /* Phone: same sizes as the cart page */
 @media (max-width: 600px) {
   .mo-none {

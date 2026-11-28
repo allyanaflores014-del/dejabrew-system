@@ -22,6 +22,6 @@ define('LOCKOUT_SECONDS', 30);   // seconds the user has to wait when locked out
 // Database (XAMPP defaults: user "root", no password)
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
-define('DB_PORT', 3306);
+define('DB_PORT', 3308);
 define('DB_PASS', '');
 define('DB_NAME', 'dejabrew');

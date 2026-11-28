@@ -1,9 +1,16 @@
 // Receipt page (My Orders): builds the order cards + receipts and handles
 // selecting an order and downloading its receipt.
 //
-// The orders are read with getOrders() from js/orders-data.js, the same place
-// checkout (js/cart.js) saves them, so a new order appears here automatically.
+// The orders are read from MySQL (order-actions.php?action=customer_orders). The server only sends
+// the orders of the logged-in customer. Nothing is read from or saved in the browser.
 // This file only READS the orders; it never changes them.
+//
+// The page can be in four states:
+//   1. orders found          -> the list and receipts
+//   2. no orders (MySQL answered with an empty list) -> "No orders yet"
+//   3. error                 -> a message and a Try again button (never the "No orders yet" page)
+//   4. signed out / expired  -> a message and a link to sign in again
+
 
 (function () {
   "use strict";
@@ -13,8 +20,12 @@
   var emptyBox = document.getElementById("mo-none");
   var list = document.getElementById("mo-list");
   var receiptBox = document.getElementById("mo-receipts");
+  var errorBox = document.getElementById("mo-error");
+  var errorText = document.getElementById("mo-error-text");
+  var retryButton = document.getElementById("mo-retry");
+  var signInLink = document.getElementById("mo-signin");
 
-  if (!page || !layout || !emptyBox || !list || !receiptBox) {
+  if (!page || !layout || !emptyBox || !list || !receiptBox || !errorBox || !errorText || !retryButton || !signInLink) {
     return;
   }
 
@@ -35,6 +46,9 @@
 
   var orders = []; // the orders currently shown (newest first)
   var selectedId = ""; // id of the order whose receipt is visible
+  var lastSignature = ""; // the last answer from MySQL that was drawn, so an unchanged answer is not redrawn
+  var hasDrawn = false; // true once the page shows orders (or "No orders yet") from a real MySQL answer
+  var requestRunning = false; // true while a request is running, so two requests never overlap
 
   // ---------- small helpers ----------
 
@@ -181,12 +195,7 @@
     return pickup ? "Pickup \u2022 " + pickup : "Pickup";
   }
 
-  // ---------- reading the orders ----------
-
-  // Reads the orders saved by checkout, newest first.
-  function loadOrders() {
-    return [];
-  }
+  // ---------- finding an order ----------
 
   function findOrder(orderId) {
     for (var i = 0; i < orders.length; i++) {
@@ -312,6 +321,12 @@
       '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> ' +
       escapeHtml(getTypeText(order)) +
       "</p>" +
+      '<p class="mo-receipt__when">Status &bull; ' +
+      escapeHtml(getStatusInfo(order.status).label) +
+      "</p>" +
+      '<p class="mo-receipt__when">Payment &bull; ' +
+      escapeHtml(order.paymentMethod || "") +
+      "</p>" +
       "</div>" +
       '<div class="mo-receipt__section">' +
       '<h3 class="mo-receipt__heading">ITEMS</h3>' +
@@ -392,35 +407,67 @@
 
   // ---------- showing everything ----------
 
-  // Reads the orders again and redraws the page.
-  function render() {
-    if (page.dataset.forceEmpty === "1") {
-      orders = [];
-      showEmptyOrders();
+  // Asks MySQL for the orders and redraws the page.
+  // background = true for the automatic refresh: if it fails, the orders already on the screen stay
+  // (they are not replaced by an error), and the next refresh tries again.
+  function render(background) {
+    if (requestRunning) {
       return;
     }
-    fetch("order-actions.php?action=customer_orders")
-      .then(function (response) { return response.json(); })
+    requestRunning = true;
+
+    requestJson("order-actions.php?action=customer_orders")
       .then(function (result) {
-        if (!result.success) throw new Error(result.message || "Could not load orders.");
-        orders = result.data;
-        displayOrders();
+        if (!Array.isArray(result.data)) {
+          throw makeRequestError("invalid", "The server sent an unexpected answer. Please try again.");
+        }
+        var signature = JSON.stringify(result.data);
+        if (!hasDrawn || signature !== lastSignature) {
+          lastSignature = signature;
+          orders = result.data;
+          displayOrders();
+        }
       })
-      .catch(function () { showEmptyOrders(); });
+      .catch(function (error) {
+        // A failed request is NOT the same as "no orders", so it never shows the "No orders yet" page.
+        if (error.kind === "unauthorized" || !background || !hasDrawn) {
+          showError(error);
+        } else {
+          console.error("Could not refresh the orders:", error.message);
+        }
+      })
+      .then(function () {
+        requestRunning = false;
+      });
   }
 
-  function showEmptyOrders() {
+  // The error state: a message + Try again (or Sign in when the session is over).
+  function showError(error) {
+    var expired = error.kind === "unauthorized";
+
+    orders = [];
+    lastSignature = "";
+    hasDrawn = false;
+
     layout.hidden = true;
-    emptyBox.hidden = false;
-    page.classList.add("mo-page--empty");
+    emptyBox.hidden = true;
+    errorBox.hidden = false;
+    page.classList.add("mo-page--empty"); // same centered layout as the "No orders yet" page
     list.innerHTML = "";
     receiptBox.innerHTML = "";
     closeReceiptSheet();
+
+    errorText.textContent = error.message || "Something went wrong. Please try again.";
+    retryButton.hidden = expired;
+    signInLink.hidden = !expired;
   }
 
   function displayOrders() {
+    // MySQL answered, so any error message is gone
+    errorBox.hidden = true;
+    hasDrawn = true;
 
-    // no orders: show the "No orders yet" page
+    // MySQL answered with an empty list: only now is the "No orders yet" page correct
     if (orders.length === 0) {
       layout.hidden = true;
       emptyBox.hidden = false;
@@ -620,15 +667,27 @@
     }
   });
 
-  // An order changed in another tab (for example the staff page): redraw.
-  window.addEventListener("storage", render);
-
-  // Coming back with the Back button: redraw with the latest orders.
-  window.addEventListener("pageshow", function (event) {
-    if (event.persisted) {
-      render();
-    }
+  // Try again button of the error state
+  retryButton.addEventListener("click", function () {
+    render(false);
   });
 
-  render();
+  // Coming back with the Back button, or switching back to this tab: ask MySQL again.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      render(true);
+    }
+  });
+  window.addEventListener("focus", function () {
+    render(true);
+  });
+
+  // A status that staff changed shows up here by itself (the badge on the navbar also checks every 10 seconds).
+  setInterval(function () {
+    if (!document.hidden) {
+      render(true);
+    }
+  }, 15000);
+
+  render(false);
 })();

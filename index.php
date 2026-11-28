@@ -30,6 +30,7 @@ $sugarLevels = ['0%', '25%', '50%', '75%', '100%'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf" content="<?= e(csrfToken()) ?>">
     <title>DejaBrew | Menu</title>
     <link rel="icon" type="image/png" href="assets/db-logo.png">
 
@@ -56,9 +57,10 @@ $sugarLevels = ['0%', '25%', '50%', '75%', '100%'];
 
         <section class="menu" id="menu" aria-labelledby="menu-heading">
 
-        <p class="menu-greeting">
+            <p class="menu-greeting">
                 <span class="menu-greeting-top">
-                    <span class="menu-greeting-serif"><?php echo e($greeting); ?><?php echo $greetingName !== "" ? "," : "!"; ?></span>
+                    <span
+                        class="menu-greeting-serif"><?php echo e($greeting); ?><?php echo $greetingName !== "" ? "," : "!"; ?></span>
                     <?php if ($greetingName !== ""): ?>
                         <span class="menu-greeting-script"><?php echo e($greetingName); ?>!</span>
                     <?php endif; ?>
@@ -67,7 +69,7 @@ $sugarLevels = ['0%', '25%', '50%', '75%', '100%'];
             </p>
 
             <h2 class="menu-title" id="menu-heading">Menu</h2>
-            
+
             <!-- Search + category filters -->
             <div class="menu-toolbar">
                 <div class="search">
@@ -119,6 +121,7 @@ $sugarLevels = ['0%', '25%', '50%', '75%', '100%'];
     <script>
         const LOGGED_IN_USER = <?= isLoggedIn() ? json_encode($_SESSION['user'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) : 'null' ?>;
     </script>
+    <script src="js/orders-data.js"></script>
     <script src="js/availability.js"></script>
     <script src="js/cart.js"></script>
     <script src="js/script.js"></script>

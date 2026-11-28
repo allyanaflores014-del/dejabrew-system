@@ -1,5 +1,11 @@
+// =====================================================
+// DejaBrew - staff-orders.js  (Order Management)
+// The orders are read from MySQL through order-actions.php (js/orders-data.js).
+// A status change is saved in MySQL first. The screen only shows it after MySQL confirmed it
+// and the orders were read again, so the screen can never show a status that was not saved.
+// =====================================================
+
 // ========== 1. SET UP ==========
-// seedSampleOrders();
 // ========== 2. HELPERS ==========
 // Makes text safe to put inside HTML
 function escapeHtml(text) {
@@ -114,7 +120,7 @@ function renderOrders() {
 
     // Newest order on top
     orders.sort(function (a, b) {
-        return new Date(b.createdAt) - new Date(a.createdAt);
+        return (new Date(b.createdAt) - new Date(a.createdAt)) || (b.id - a.id);
     });
 
     ordersList.innerHTML = '';
@@ -263,35 +269,53 @@ const NEXT_STATUS = {
     preparing: 'completed'
 };
 
-// Save a new status, then refresh the list and the panel
+// True while a status request is running, so a double click cannot send the change twice
+let statusRequestRunning = false;
+
+function setStatusButtonsDisabled(disabled) {
+    document.getElementById('status-btn').disabled = disabled;
+    document.getElementById('cancel-btn').disabled = disabled;
+}
+
+// Save a new status in MySQL, then read the orders again and redraw the list and the panel
 function updateOrderStatus(id, newStatus) {
-    const orders = getOrders();
-    const order = orders.find(function (o) {
-        return o.id === id;
-    });
-    if (!order) return;
+    if (statusRequestRunning) return;
+    statusRequestRunning = true;
+    setStatusButtonsDisabled(true);
 
     const form = new FormData();
     form.append('action', 'order_status');
     form.append('order_id', id);
     form.append('status', newStatus);
 
-    fetch('order-actions.php', { method: 'POST', body: form })
-        .then(function (response) { return response.json(); })
-        .then(function (result) {
-            if (!result.success) throw new Error(result.message || 'Could not update order.');
-            order.status = newStatus;
-            saveOrders(orders);
-            renderOrders();
+    let saved = false;
 
-            if (newStatus === 'cancelled') {
-                closeDetail();
-            } else {
-                showDetail(order);
-            }
+    requestJson('order-actions.php', { method: 'POST', body: form })
+        .then(function () {
+            saved = true;
+            // The order in the browser is NOT edited by hand. The real data is read from MySQL again.
+            return refreshOrdersFromDatabase();
+        })
+        .then(function () {
+            if (newStatus === 'cancelled') closeDetail();
         })
         .catch(function (error) {
+            if (error.kind === 'unauthorized') {
+                window.location.href = 'login.php';
+                return;
+            }
+            if (saved) {
+                alert('The status was saved, but the list could not be refreshed. ' + error.message);
+                return;
+            }
+            // Nothing was saved, so nothing was changed on the screen. Read the orders again anyway:
+            // maybe another staff member already changed this order.
             alert(error.message);
+            return refreshOrdersFromDatabase().catch(function () { /* the automatic refresh will try again */ });
+        })
+        .then(function () {
+            statusRequestRunning = false;
+            setStatusButtonsDisabled(false);
         });
 }
 
@@ -370,5 +394,55 @@ document.addEventListener('keydown', function (event) {
         closeDetail();
     }
 });
-// ========== 10. WHEN THE PAGE LOADS ==========
-loadOrdersFromDatabase('orders_list').then(renderOrders).catch(function (error) { alert(error.message); });
+// ========== 10. LOADING THE ORDERS FROM MYSQL ==========
+const NO_ORDERS_TEXT = noOrders.textContent;   // "No orders found."
+let lastOrdersSignature = '';                  // the last answer from MySQL that was drawn
+let ordersLoadFailed = false;
+
+// Reads all orders from MySQL and redraws only when something changed.
+// The open order panel is refreshed too, so a status changed by another staff member shows up.
+function refreshOrdersFromDatabase() {
+    return loadOrdersFromDatabase('orders_list').then(function (orders) {
+        const signature = JSON.stringify(orders);
+        const changed = signature !== lastOrdersSignature || ordersLoadFailed;
+
+        lastOrdersSignature = signature;
+        ordersLoadFailed = false;
+        noOrders.textContent = NO_ORDERS_TEXT;
+        if (!changed) return;
+
+        refreshList();   // redraws the list (and closes the panel if that order is no longer shown)
+
+        if (selectedOrderId !== null) {
+            const openOrder = getOrders().find(function (o) {
+                return o.id === selectedOrderId;
+            });
+            if (openOrder && !detailPanel.hidden) showDetail(openOrder);
+        }
+    });
+}
+
+// A failed request is NOT "No orders found.", so it gets its own message.
+function showOrdersLoadProblem(error) {
+    if (error.kind === 'unauthorized') {
+        window.location.href = 'login.php';
+        return;
+    }
+    ordersLoadFailed = true;
+    noOrders.textContent = error.message + ' It will try again automatically.';
+    noOrders.hidden = false;
+}
+
+refreshOrdersFromDatabase().catch(showOrdersLoadProblem);
+
+// New customer orders (and status changes from another staff member) appear without a manual refresh
+setInterval(function () {
+    if (document.hidden || statusRequestRunning) return;
+    refreshOrdersFromDatabase().catch(showOrdersLoadProblem);
+}, 8000);
+
+document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !statusRequestRunning) {
+        refreshOrdersFromDatabase().catch(showOrdersLoadProblem);
+    }
+});
