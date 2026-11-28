@@ -185,6 +185,21 @@
     #main-nav .cart-count[hidden] {
         display: none;
     }
+
+    /* My Activity number also sits on the right side of its row */
+    #main-nav .activity-link {
+        display: flex;
+    }
+
+    #main-nav .activity-count {
+        position: static;
+        margin-left: auto;
+        display: grid;
+    }
+
+    #main-nav .activity-count[hidden] {
+        display: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

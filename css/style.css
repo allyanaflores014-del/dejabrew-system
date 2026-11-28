@@ -675,6 +675,30 @@ button { cursor: pointer; }
  
 .cart-count[hidden] { display: none; }
 
+/* My Activity badge: same look on every page (was only styled inside receipt.css) */
+.activity-link {
+    position: relative;
+    display: inline-flex;
+}
+
+.activity-count {
+    position: absolute;
+    top: -9px;
+    right: -14px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--brown);
+    color: var(--white);
+    font-size: 0.65rem;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+}
+
+.activity-count[hidden] { display: none; }
+
 /* ---------- 1. Card hover: size, sugar, quantity, total ---------- */
  
 /* The open card needs a bit more room now (this replaces the old height rule) */
