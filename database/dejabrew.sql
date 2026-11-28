@@ -159,3 +159,11 @@ INSERT INTO products (product_id, category_id, product_name, description, image,
 (8, 2, 'Mocha Latte',          'Espresso, steamed milk, and chocolate for a cozy, comforting cup.', 'assets/MochaLatte.png', 99),
 (9, 3, 'Chocolate Frappe',     'Blended coffee and chocolate with ice, topped with whipped cream.', 'assets/ChocolateFrappe.png', 119),
 (10, 3, 'Java Chip Frappe',    'Icy blended coffee with chocolate chips and a swirl of whipped cream.', 'assets/JavaChipFrappe.png', 129);
+
+ALTER TABLE orders
+ADD COLUMN cancellation_reason VARCHAR(255) NULL,
+ADD COLUMN cancelled_by INT NULL,
+ADD COLUMN cancelled_at DATETIME NULL;
+
+ALTER TABLE products
+ADD COLUMN is_archived TINYINT(1) NOT NULL DEFAULT 0;
